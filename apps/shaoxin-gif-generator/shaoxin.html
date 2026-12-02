@@ -262,6 +262,7 @@
 匪夷所思
 胡搅蛮缠
 你礼貌吗</textarea>
+        <label><input id="gradientCheck" type="checkbox" /> 启用渐变（蓝紫粉）</label><br>
       </label>
 
       <div class="controls-grid">
@@ -287,7 +288,7 @@
         <label class="field">
           <span>主色 / 白描边</span>
           <div style="display:flex; gap:8px; align-items:center;">
-            <input id="fillColor" type="color" value="#FFF700" title="文字主色" />
+            <input id="fillColor" type="color" value="#ff0000" title="文字主色" />
             <input id="outlineColor" type="color" value="#ffffff" title="外描边色" />
             <label class="inline" style="margin-left:4px;">
               <input id="tightCheck" type="checkbox" /> 裁剪留白
@@ -705,7 +706,7 @@
 
     function renderFrameCanvas(opts) {
       const {
-        lines, baseFontSize, size, fillHex, outlineHex,
+        lines, baseFontSize, size, fillHex, outlineHex, gradient,
         scale, boldSwell, jitterX, jitterY,
         outlinePx, shadowDx, shadowDy, letterSpacingRatio, ss = 3,
       } = opts;
@@ -724,6 +725,15 @@
       const sDy = shadowDy * ss;
       const swellW = boldSwell * 2 * ss;
       const whiteW = (outlinePx + boldSwell) * 2 * ss;
+
+      let fillStyle = fillHex;
+      if (gradient) {
+        const grad = ctx.createLinearGradient(0, 0, W, H);
+        grad.addColorStop(0, '#8888FF');
+        grad.addColorStop(0.5, '#CC88FF');
+        grad.addColorStop(1, '#FF88CC');
+        fillStyle = grad;
+      }
 
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
@@ -752,8 +762,8 @@
       ctx.restore();
 
       // 3) 顶层：高饱和鲜红主字
-      ctx.fillStyle = fillHex;
-      ctx.strokeStyle = fillHex;
+      ctx.fillStyle = fillStyle;
+      ctx.strokeStyle = fillStyle;
       ctx.lineWidth = swellW;
       drawCharsPass(ctx, lines, fs, cx, cy, letterSpacingRatio, (ch, x, y) => {
         if (swellW > 0.1) ctx.strokeText(ch, x, y);
@@ -813,14 +823,15 @@
           size,
           fillHex: sp.fill,
           outlineHex: cfg.outlineHex,
-          scale: sp.scale,
-          boldSwell: sp.swell,
-          jitterX: sp.jx,
-          jitterY: sp.jy,
+          gradient: cfg.gradient,
           outlinePx: 2.5,
           shadowDx: 1.0,
           shadowDy: 1.15,
           letterSpacingRatio,
+          scale: sp.scale,
+          boldSwell: sp.swell,
+          jitterX: sp.jx,
+          jitterY: sp.jy,
         })
       );
 
@@ -941,6 +952,7 @@
         fillHex: fillColor.value,
         outlineHex: outlineColor.value,
         tight: tightCheck.checked,
+        gradient: document.getElementById('gradientCheck').checked,
       };
 
       // 异步分帧渲染，避免大量文字时卡住界面
