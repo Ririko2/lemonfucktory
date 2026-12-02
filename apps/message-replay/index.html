@@ -26,22 +26,22 @@
       <form id="script-form" class="app-form">
         <label for="script">编辑脚本</label>
         <p class="hint" id="format-hint">人物 | 消息 | 停留毫秒。撤回时写：撤回 | 人物 | 停留毫秒。</p>
-        <textarea class="script" id="script" aria-describedby="format-hint script-status" spellcheck="false" maxlength="1700"></textarea>
+        <textarea class="script" id="script" aria-describedby="format-hint script-status" spellcheck="false" maxlength="1700" disabled></textarea>
         <div class="app-actions">
-          <button class="button" type="submit">应用脚本</button>
-          <button class="button secondary" type="button" data-example="default">就定这版</button>
-          <button class="button secondary" type="button" data-example="alternate">几点收工</button>
+          <button class="button" type="submit" disabled>应用脚本</button>
+          <button class="button secondary" type="button" data-example="default" disabled>就定这版</button>
+          <button class="button secondary" type="button" data-example="alternate" disabled>几点收工</button>
         </div>
-        <p id="script-status" class="app-status" role="status"></p>
+        <p id="script-status" class="app-status" role="status">正在加载工具…</p>
       </form>
       <h2>预览与导出</h2>
       <section class="app-preview" aria-label="脚本预览">
         <canvas width="480" height="390" aria-label="撤回消息短剧预览"></canvas>
         <p id="frame-label"></p>
         <div class="app-actions">
-          <button class="button secondary" type="button" id="play">播放</button>
-          <button class="button secondary" type="button" id="next">下一帧</button>
-          <button class="button" type="button" id="download-gif">下载 GIF</button>
+          <button class="button secondary" type="button" id="play" disabled>播放</button>
+          <button class="button secondary" type="button" id="next" disabled>下一帧</button>
+          <button class="button" type="button" id="download-gif" disabled>下载 GIF</button>
         </div>
       </section>
     </article>

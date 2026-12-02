@@ -4,6 +4,8 @@
   const fields = ['old-request', 'new-request', 'request-impact'].map(id => document.getElementById(id));
   const markdown = document.getElementById('markdown');
   const status = document.getElementById('copy-status');
+  const download = document.getElementById('download-png');
+  const copy = document.getElementById('copy-markdown');
   const canvas = document.querySelector('canvas');
   const ctx = canvas.getContext('2d');
   const panels = [
@@ -30,8 +32,8 @@
   }
 
   for (const field of fields) field.addEventListener('input', render);
-  document.getElementById('download-png').addEventListener('click', () => savePng(canvas, '需求变更对照卡.png'));
-  document.getElementById('copy-markdown').addEventListener('click', async () => {
+  download.addEventListener('click', () => savePng(canvas, '需求变更对照卡.png'));
+  copy.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(markdown.value);
       status.textContent = '已复制 Markdown。';
@@ -43,4 +45,6 @@
   });
 
   render();
+  status.textContent = '';
+  for (const control of [...fields, download, copy]) control.disabled = false;
 })();

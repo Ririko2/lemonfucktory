@@ -50,7 +50,7 @@
   margin: 8px auto;
   border-radius: 8px;
 }
-.app-preview p { margin: 6px 0 12px; }
+.app-preview p { margin: 6px 0 12px; overflow-wrap: anywhere; }
 .app-status { min-height: 1.55em; }
 .app-shell [aria-invalid="true"] { outline: 2px solid var(--focus); }
 .markdown-output { margin-top: 6px; }

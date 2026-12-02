@@ -122,6 +122,7 @@
 
     input.value = examples.default;
     apply();
+    for (const control of form.querySelectorAll('textarea, button')) control.disabled = false;
   }
 
   window.animationTool = { initAnimationTool, readRows };
