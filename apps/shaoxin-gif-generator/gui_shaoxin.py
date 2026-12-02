@@ -7,7 +7,7 @@ import gen_shaoxin  # Import existing core logic
 class ShaoxinApp:
     def __init__(self, root):
         self.root = root
-        self.root.title("柠檬糖水烧心曲")
+        self.root.title("烧心表情包生成器")
         self.root.geometry("500x400")
         
         # UI Elements
