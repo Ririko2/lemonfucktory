@@ -1,6 +1,12 @@
 (() => {
   const form = document.getElementById('material-form');
   const body = document.getElementById('body');
+  const kind = document.getElementById('body-kind');
+  const textFields = document.getElementById('text-fields');
+  const imageFields = document.getElementById('image-fields');
+  const imageFile = document.getElementById('image-file');
+  const imageDraft = document.getElementById('image-draft');
+  const imageName = document.getElementById('image-name');
   const notes = document.getElementById('notes');
   const textFile = document.getElementById('text-file');
   const backupFile = document.getElementById('backup-file');
@@ -14,6 +20,9 @@
   const count = document.getElementById('count');
   const list = document.getElementById('materials');
   const more = document.getElementById('show-more');
+  const mcpUpdate = document.getElementById('mcp-update');
+  const knowledgeDownload = document.getElementById('knowledge-download');
+  const media = window.materialMedia;
   const maxBody = 12000;
   const maxNotes = 4000;
   const maxEntries = 500;
@@ -22,20 +31,29 @@
   let db;
   let entries = [];
   let editing;
+  let draftImage;
+  let draftUrl;
+  let mcpFile;
+  const cardUrls = [];
   let busy = false;
 
-  function validate(bodyText, notesText) {
+  function validate(bodyText, notesText, image) {
     if (typeof bodyText !== 'string' || typeof notesText !== 'string') throw new Error('素材格式无效。');
-    if (!bodyText.trim()) throw new Error('请填写本体。');
+    if (!image && !bodyText.trim()) throw new Error('请填写本体。');
     if (bodyText.length > maxBody) throw new Error('本体最多 12000 个字符。');
     if (notesText.length > maxNotes) throw new Error('说明最多 4000 个字符。');
-    return {body: bodyText, notes: notesText};
+    return {body: media.normalizeText(bodyText), notes: media.normalizeText(notesText), ...(image ? {image} : {})};
   }
 
   function openDatabase() {
     return new Promise((resolve, reject) => {
-      const request = indexedDB.open('shaoxin-material-library', 1);
-      request.onupgradeneeded = () => request.result.createObjectStore('library');
+      const request = indexedDB.open('shaoxin-material-library', 2);
+      request.onupgradeneeded = event => {
+        if (event.oldVersion === 0) request.result.createObjectStore('library');
+      };
+      request.onblocked = () => {
+        status.textContent = '关闭其他仍在打开旧版素材库的标签页，升级会自动继续。';
+      };
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
@@ -65,36 +83,75 @@
     });
   }
 
+  function nextId(state, used) {
+    let id = state.nextId;
+    if (!Number.isSafeInteger(id)) id = 1;
+    while (used.has(id)) id = id === Number.MAX_SAFE_INTEGER ? 1 : id + 1;
+    state.nextId = id + 1;
+    used.add(id);
+    return id;
+  }
+
   function resetEditor() {
     editing = undefined;
     form.reset();
+    draftImage = undefined;
+    syncEditor();
     heading.textContent = '新增素材';
     save.textContent = '保存素材';
     cancel.hidden = true;
   }
 
+  function syncEditor() {
+    const isImage = kind.value === 'image';
+    textFields.hidden = isImage;
+    imageFields.hidden = !isImage;
+    body.required = !isImage;
+    if (draftUrl) URL.revokeObjectURL(draftUrl);
+    draftUrl = undefined;
+    imageDraft.hidden = imageName.hidden = !isImage || !draftImage;
+    if (isImage && draftImage) {
+      draftUrl = URL.createObjectURL(draftImage.blob);
+      imageDraft.src = draftUrl;
+      imageName.textContent = draftImage.name;
+    } else {
+      imageDraft.removeAttribute('src');
+      imageName.textContent = '';
+    }
+  }
+
+  function sameImage(first, second) {
+    return first?.hash === second?.hash && first?.name === second?.name;
+  }
+
   function edit(entry) {
     if (busy) return;
-    if (editing?.id === entry.id && editing.body === entry.body && editing.notes === entry.notes) {
-      body.focus();
+    if (editing?.id === entry.id && editing.body === entry.body && editing.notes === entry.notes
+      && sameImage(editing.image, entry.image)) {
+      (kind.value === 'image' ? notes : body).focus();
       return;
     }
-    const unsaved = body.value !== (editing?.body ?? '') || notes.value !== (editing?.notes ?? '');
+    const unsaved = body.value !== (editing?.body ?? '') || notes.value !== (editing?.notes ?? '')
+      || !sameImage(draftImage, editing?.image) || (editing && kind.value !== (editing.image ? 'image' : 'text'));
     if (unsaved && !window.confirm('当前还有未保存的内容。放弃草稿并切换素材？')) return;
     editing = entry;
+    kind.value = entry.image ? 'image' : 'text';
+    draftImage = entry.image;
     body.value = entry.body;
     notes.value = entry.notes;
     textFile.value = '';
+    imageFile.value = '';
+    syncEditor();
     heading.textContent = '编辑素材';
     save.textContent = '保存修改';
     cancel.hidden = false;
-    body.focus();
+    (entry.image ? notes : body).focus();
   }
 
   function requireCurrent(state, entry) {
     const index = state.entries.findIndex(item => item.id === entry.id);
     const current = state.entries[index];
-    if (!current || current.body !== entry.body || current.notes !== entry.notes) {
+    if (!current || current.body !== entry.body || current.notes !== entry.notes || !sameImage(current.image, entry.image)) {
       const error = new Error('这条素材已在其他标签页修改或删除。');
       error.name = 'StaleEntryError';
       throw error;
@@ -106,6 +163,7 @@
     if (busy || !db) return;
     busy = true;
     editor.disabled = backup.disabled = true;
+    mcpUpdate.disabled = knowledgeDownload.disabled = true;
     try {
       await work();
     } catch (error) {
@@ -125,12 +183,16 @@
     } finally {
       busy = false;
       editor.disabled = backup.disabled = false;
+      mcpUpdate.disabled = knowledgeDownload.disabled = false;
     }
   }
 
   function card(entry) {
     const article = document.createElement('article');
     article.className = 'app-preview';
+    const title = document.createElement('h3');
+    title.className = 'material-title';
+    title.textContent = '素材 #' + entry.id;
     const content = document.createElement('dl');
     const fields = [
       ['本体', entry.body, 'material-text'],
@@ -141,13 +203,25 @@
       term.textContent = label;
       const description = document.createElement('dd');
       description.className = className;
-      description.textContent = value;
+      if (className === 'material-text' && entry.image) {
+        const image = document.createElement('img');
+        const url = URL.createObjectURL(entry.image.blob);
+        cardUrls.push(url);
+        image.className = 'material-image';
+        image.loading = 'lazy';
+        image.alt = entry.image.name;
+        image.src = url;
+        description.append(image);
+      } else {
+        description.textContent = value;
+      }
       content.append(term, description);
     }
     const actions = document.createElement('div');
     actions.className = 'app-actions';
     const buttons = [
-      ['复制本体', () => run(async () => {
+      entry.image ? ['下载图片', () => window.toolExport.downloadBlob(entry.image.blob, entry.image.name)]
+        : ['复制本体', () => run(async () => {
         try {
           await navigator.clipboard.writeText(entry.body);
         } catch {
@@ -172,15 +246,17 @@
       button.addEventListener('click', action);
       actions.append(button);
     }
-    article.append(content, actions);
+    article.append(title, content, actions);
     return article;
   }
 
   function render() {
     const query = search.value.trim().toLocaleLowerCase();
     const matches = entries.filter(entry => !query
-      || entry.body.toLocaleLowerCase().includes(query) || entry.notes.toLocaleLowerCase().includes(query));
+      || entry.body.toLocaleLowerCase().includes(query) || entry.notes.toLocaleLowerCase().includes(query)
+      || entry.image?.name.toLocaleLowerCase().includes(query));
     count.textContent = query ? '找到 ' + matches.length + ' 条素材。' : '共 ' + entries.length + ' 条素材。';
+    for (const url of cardUrls.splice(0)) URL.revokeObjectURL(url);
     list.replaceChildren(...matches.slice(0, visible).map(card));
     more.hidden = visible >= matches.length;
   }
@@ -188,7 +264,9 @@
   form.addEventListener('submit', event => {
     event.preventDefault();
     run(async () => {
-      const values = validate(body.value, notes.value);
+      const isImage = kind.value === 'image';
+      if (isImage && !draftImage) throw new Error('请先选择图片。');
+      const values = validate(isImage ? '' : body.value, notes.value, isImage ? draftImage : undefined);
       const original = editing;
       entries = await readLibrary(state => {
         if (original) {
@@ -196,8 +274,9 @@
           state.entries[index] = {id: original.id, ...values};
         } else {
           if (state.entries.length >= maxEntries) throw new Error('素材库最多可存 500 条。');
-          state.entries.unshift({id: state.nextId++, ...values});
+          state.entries.unshift({id: nextId(state, new Set(state.entries.map(entry => entry.id))), ...values});
         }
+        media.checkImageTotal(state.entries);
       });
       resetEditor();
       if (!original) {
@@ -212,6 +291,17 @@
   cancel.addEventListener('click', () => {
     resetEditor();
     body.focus();
+  });
+  kind.addEventListener('change', syncEditor);
+  imageFile.addEventListener('change', () => {
+    const file = imageFile.files[0];
+    imageFile.value = '';
+    if (!file) return;
+    run(async () => {
+      draftImage = await media.readImage(file, file.name);
+      syncEditor();
+      status.textContent = '图片已选好。点击保存后入库。';
+    });
   });
   search.addEventListener('input', () => {
     visible = pageSize;
@@ -246,10 +336,42 @@
 
   document.getElementById('backup-download').addEventListener('click', () => run(async () => {
     const latest = await readLibrary();
-    const materials = latest.map(({body, notes}) => ({body, notes}));
-    const content = JSON.stringify({version: 1, materials}, null, 2);
+    const content = await media.exportArchive(latest);
     window.toolExport.downloadBlob(new Blob([content], {type: 'application/json'}), '逆天素材库备份.json');
-    status.textContent = '已导出 ' + materials.length + ' 条素材。';
+    status.textContent = '已导出 ' + latest.length + ' 条素材。';
+  }));
+
+  knowledgeDownload.addEventListener('click', () => run(async () => {
+    const markdown = media.exportMarkdown(await readLibrary());
+    window.toolExport.downloadBlob(new Blob([markdown], {type: 'text/markdown;charset=utf-8'}), '逆天素材库.md');
+    status.textContent = '已导出知识库 Markdown。';
+  }));
+  mcpUpdate.hidden = typeof window.showSaveFilePicker !== 'function';
+  mcpUpdate.addEventListener('click', () => run(async () => {
+    try {
+      mcpFile ??= await window.showSaveFilePicker({
+        suggestedName: 'material-library.json',
+        types: [{description: '素材库 JSON', accept: {'application/json': ['.json']}}],
+      });
+      const write = async () => {
+        const content = await media.exportArchive(await readLibrary());
+        const writer = await mcpFile.createWritable();
+        try {
+          await writer.write(content);
+          await writer.close();
+        } catch (error) {
+          await writer.abort().catch(() => {});
+          throw error;
+        }
+      };
+      if (navigator.locks) await navigator.locks.request('material-library-mcp-file', write);
+      else await write();
+      status.textContent = '已更新 ' + mcpFile.name + '。MCP 下次查询时读取新版。';
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+      mcpFile = undefined;
+      throw new Error('无法更新 MCP 数据文件。也可以导出 JSON 备份并替换原文件。');
+    }
   }));
 
   backupFile.addEventListener('change', () => {
@@ -257,31 +379,58 @@
     backupFile.value = '';
     if (!file) return;
     run(async () => {
-      if (file.size > 50000000) throw new Error('备份文件过大。');
+      if (file.size > media.maxBackup) throw new Error('备份文件过大。');
       let values;
       try {
         const parsed = JSON.parse(await file.text());
-        if (parsed?.version !== 1 || !Array.isArray(parsed.materials) || parsed.materials.length > maxEntries) {
+        if (![1, 2].includes(parsed?.version) || !Array.isArray(parsed.materials) || parsed.materials.length > maxEntries) {
           throw new Error();
         }
-        values = parsed.materials.map(entry => validate(entry?.body, entry?.notes));
+        values = [];
+        let imageBytes = 0;
+        const ids = new Set();
+        for (const entry of parsed.materials) {
+          const id = parsed.version === 2 ? entry?.id : undefined;
+          if (parsed.version === 2) {
+            if (!Number.isSafeInteger(id) || id < 1 || ids.has(id)) throw new Error();
+            ids.add(id);
+          }
+          const image = parsed.version === 2 && entry?.image != null ? await media.unpackImage(entry.image) : undefined;
+          if (image && entry.body !== '') throw new Error();
+          imageBytes += image?.blob.size ?? 0;
+          if (imageBytes > 32 * 1024 * 1024) throw new Error();
+          values.push({id, ...validate(entry?.body, entry?.notes, image)});
+        }
       } catch {
         throw new Error('备份格式无效，请选择由本工具导出的 JSON。');
       }
       let added = 0;
       entries = await readLibrary(state => {
-        const key = ({body, notes}) => JSON.stringify([body, notes]);
+        const key = ({body, notes, image}) => JSON.stringify([body, notes, image?.hash, image?.name]);
         const keys = new Set(state.entries.map(key));
+        const used = new Set(state.entries.map(entry => entry.id));
         const restored = [];
-        for (const entry of values) {
+        const pending = [];
+        for (const {id, ...entry} of values) {
           const identity = key(entry);
           if (keys.has(identity)) continue;
-          keys.add(identity);
-          restored.push({id: state.nextId++, ...entry});
+          // V2 can contain deliberately separate copies. Preserve them when restoring to an empty library.
+          if (id === undefined || state.entries.length) keys.add(identity);
+          const candidate = {...entry};
+          if (id !== undefined && !used.has(id)) {
+            candidate.id = id;
+            used.add(id);
+            state.nextId = Math.max(state.nextId, id + 1);
+          } else {
+            pending.push(candidate);
+          }
+          restored.push(candidate);
         }
+        for (const entry of pending) entry.id = nextId(state, used);
         added = restored.length;
         if (state.entries.length + added > maxEntries) throw new Error('导入后将超过 500 条，请先整理当前素材库。');
         state.entries.unshift(...restored);
+        media.checkImageTotal(state.entries);
       });
       render();
       status.textContent = '导入 ' + added + ' 条，跳过 ' + (values.length - added) + ' 条重复素材。';
@@ -291,10 +440,17 @@
   async function start() {
     try {
       db = await openDatabase();
+      db.onversionchange = () => {
+        db.close();
+        db = undefined;
+        editor.disabled = backup.disabled = mcpUpdate.disabled = knowledgeDownload.disabled = true;
+        status.textContent = '素材库已更新，请刷新页面。';
+      };
       entries = await readLibrary();
       render();
       status.textContent = '';
       editor.disabled = backup.disabled = false;
+      mcpUpdate.disabled = knowledgeDownload.disabled = false;
     } catch {
       status.textContent = '无法打开本地素材库。请确认当前浏览器允许网站存储数据。';
     }

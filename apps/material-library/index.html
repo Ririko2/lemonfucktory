@@ -9,17 +9,21 @@
   <link rel="stylesheet" href="../../assets/tools.css">
   <script src="../../assets/theme.js"></script>
   <script defer src="../../assets/tool-export.js"></script>
+  <script defer src="media.js"></script>
   <script defer src="app.js"></script>
   <style>
     .library { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; }
     .library h2 { margin: 0 0 10px; }
     .library .app-form, .library > section { min-width: 0; align-self: start; }
     #materials { display: grid; gap: 10px; margin-block: 10px; }
+    .material-title { margin: 0 0 10px; }
     #materials dl { margin: 0; }
     #materials dt { font-weight: 700; }
     #materials dd { margin: 4px 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .library button[hidden] { display: none; }
+    .app-shell button[hidden] { display: none; }
     .backup { margin-top: 16px; }
+    .material-image { display: block; max-width: 100%; max-height: 300px; object-fit: contain; border-radius: 8px; }
+    .material-image[hidden], .report-fields [hidden] { display: none; }
     @media (max-width: 740px) { .library { grid-template-columns: minmax(0, 1fr); } }
   </style>
 </head>
@@ -32,19 +36,30 @@
     </nav>
     <article class="detail">
       <h1>逆天素材库</h1>
-      <p>存下好用的小骚话。素材保存在当前浏览器里，换设备时可用 JSON 备份迁移。</p>
+      <p>收藏小骚话、截图和表情包。素材保存在当前浏览器里，换设备时可用 JSON 备份迁移。</p>
       <p class="app-status" id="status" role="status">正在读取素材库…</p>
       <div class="library">
         <form class="app-form app-preview" id="material-form" aria-labelledby="editor-heading">
           <h2 id="editor-heading">新增素材</h2>
           <fieldset class="report-fields" id="editor-fields" disabled>
-            <label for="body">本体</label>
-            <textarea id="body" rows="6" required placeholder="我在消息框门口缴物业费。"></textarea>
-            <label for="text-file">从文本文件填入本体</label>
-            <input id="text-file" type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" aria-describedby="text-hint">
-            <p class="hint" id="text-hint">支持 UTF-8 的 TXT、Markdown。读取后替换上面的本体，点击保存才会入库。</p>
+            <label for="body-kind">本体类型</label>
+            <select id="body-kind"><option value="text">文字</option><option value="image">图片</option></select>
+            <div class="report-fields" id="text-fields">
+              <label for="body">本体</label>
+              <textarea id="body" rows="6" required placeholder="我在消息框门口缴物业费。"></textarea>
+              <label for="text-file">从文本文件填入本体</label>
+              <input id="text-file" type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" aria-describedby="text-hint">
+              <p class="hint" id="text-hint">支持 UTF-8 的 TXT、Markdown。读取后替换上面的本体，点击保存才会入库。</p>
+            </div>
+            <div class="report-fields" id="image-fields" hidden>
+              <label for="image-file">选择图片</label>
+              <input type="file" id="image-file" accept="image/png,image/jpeg,image/webp,image/gif" aria-describedby="image-hint">
+              <p class="hint" id="image-hint">支持 PNG、JPG、WebP、GIF，单张最多 5 MiB。保留原件。</p>
+              <img class="material-image" id="image-draft" alt="待保存的图片" hidden>
+              <p class="hint" id="image-name" hidden></p>
+            </div>
             <label for="notes">说明（选填）</label>
-            <textarea id="notes" rows="3" placeholder="群聊催进度，关系熟再用。"></textarea>
+            <textarea id="notes" rows="3" placeholder="写下是什么、什么时候用，方便以后搜到。"></textarea>
             <div class="app-actions">
               <button class="button" id="save" type="submit">保存素材</button>
               <button class="button secondary" id="cancel" type="button" hidden>取消编辑</button>
@@ -55,7 +70,7 @@
           <h2 id="list-heading">已存素材</h2>
           <div class="report-fields app-form">
             <label for="search">搜索本体或说明</label>
-            <input type="search" id="search">
+            <input type="search" id="search" placeholder="也可以搜图片文件名">
           </div>
           <p id="count"></p>
           <div id="materials"></div>
@@ -64,7 +79,7 @@
       </div>
       <details class="backup">
         <summary>备份与恢复</summary>
-        <p>备份包含全部素材。导入时追加到当前素材库，本体和说明都相同的条目只保留一份。</p>
+        <p>备份包含文字、原图和说明。导入时保留素材编号。合并时跳过已有的相同素材，遇到编号冲突会重新编号。</p>
         <fieldset class="report-fields app-form" id="backup-fields" disabled>
           <div class="app-actions">
             <button class="button secondary" id="backup-download" type="button">导出备份</button>
@@ -72,6 +87,15 @@
           <label for="backup-file">导入 JSON 备份</label>
           <input id="backup-file" type="file" accept=".json,application/json">
         </fieldset>
+      </details>
+      <details class="backup">
+        <summary>连接 AI 和知识库</summary>
+        <p>本地 MCP 可按编号取原文或原图、按关键词查询，也能根据对话推荐素材。导出 Markdown 可以把文字和图片说明导入其他知识库。</p>
+        <div class="app-actions">
+          <a class="button secondary" href="mcp.html">查看 MCP 连接方法</a>
+          <button class="button secondary" id="mcp-update" type="button" hidden disabled>更新 MCP 数据文件</button>
+          <button class="button secondary" id="knowledge-download" type="button" disabled>导出知识库 Markdown</button>
+        </div>
       </details>
     </article>
   </main>

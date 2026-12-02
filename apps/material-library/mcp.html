@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>连接逆天素材库 MCP · 柠檬糖水烧心曲</title>
+  <link rel="icon" href="../../assets/lllj/emblem.webp">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/tools.css">
+  <script src="../../assets/theme.js"></script>
+  <style>
+    .detail code { overflow-wrap: anywhere; }
+    .detail pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .detail h3 { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <div id="scene" aria-hidden="true"></div>
+  <main class="app-shell">
+    <nav class="app-nav" aria-label="应用导航">
+      <a class="button secondary" href="index.html">返回逆天素材库</a>
+      <button class="button secondary" type="button" data-theme-toggle hidden>切换到夜间</button>
+    </nav>
+    <article class="detail">
+      <h1>连接逆天素材库 MCP</h1>
+      <p>在支持本地 MCP（stdio）的 AI 客户端查询你的文字和图片素材。服务器只读你指定的一份 JSON，新增或编辑素材后可以更新该文件。</p>
+      <a class="button" href="mcp_server.py" download="mcp_server.py">下载 MCP 服务器</a>
+
+      <h2>连接步骤</h2>
+      <ol>
+        <li>下载服务器脚本。在素材库展开「备份与恢复」，导出 JSON 并放到固定位置。</li>
+        <li>准备 <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>，再到 AI 客户端添加本地 MCP 服务器。将下面两个示例路径换成脚本和 JSON 的绝对路径。</li>
+        <li>连接后，可以问 AI「搜一下临时加会的素材」或「从素材库拿第 2 条的原图」。</li>
+      </ol>
+
+      <h3>使用 JSON 配置的客户端</h3>
+      <pre class="app-preview"><code>{
+  "mcpServers": {
+    "material-library": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--script",
+        "/path/to/mcp_server.py",
+        "/path/to/material-library.json"
+      ]
+    }
+  }
+}</code></pre>
+      <p>如果客户端找不到 <code>uv</code>，配置成它的绝对路径。</p>
+
+      <h3>Codex 命令行</h3>
+      <pre class="app-preview"><code>codex mcp add material-library -- uv run --script "/path/to/mcp_server.py" "/path/to/material-library.json"</code></pre>
+      <p>也可用已安装 <code>mcp==1.29.0</code> 的 Python 3.10 或更新版本运行。将命令改为 Python 的路径，参数只填服务器脚本和 JSON 路径。</p>
+
+      <h2>让 AI 使用素材</h2>
+      <ul>
+        <li><strong>直接取用</strong>。按编号获取完整原文和说明。图片会以 MCP 图片内容返回，客户端需要支持显示或处理图片。</li>
+        <li><strong>作为知识库检索</strong>。按本体、说明或图片文件名查找，也能浏览 MCP 资源。要导入其他知识库，可在网页导出 Markdown，其中包含原文、图片文件名和说明。</li>
+        <li><strong>根据语境推荐</strong>。把当前对话交给 MCP，按重合短语排序并给出命中词。给图片写上适用场景，会更容易搜到。</li>
+      </ul>
+
+      <h2>更新 AI 能读到的素材</h2>
+      <p>在支持文件选择器的浏览器里，使用「更新 MCP 数据文件」，选中配置中的 JSON。也可以重新导出备份并替换同一文件。MCP 在下次调用时读取更新，浏览器新增内容需要先写入该文件。</p>
+    </article>
+  </main>
+</body>
+</html>
