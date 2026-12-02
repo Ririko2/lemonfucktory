@@ -27,14 +27,14 @@
           <label for="subject">交付事项（可留空）</label>
           <input type="text" id="subject" value="内测交接" maxlength="120">
           <label for="required-items">应交清单</label>
-          <p class="hint" id="required-hint">每行一项，两份清单的名称须一致。序号后要留空格。已交清单可在名称后加「 | 链接或备注」。</p>
+          <p class="hint" id="required-hint">每行填写一个完整名称，两份清单的名称须一致。已交清单可按「名称 | 链接或备注」填写，竖线两侧留空格。</p>
           <textarea id="required-items" rows="5" maxlength="40000" aria-describedby="required-hint" required>安装包
 用户文档
 测试记录</textarea>
           <label for="ready-items">已交清单</label>
-          <textarea id="ready-items" rows="5" maxlength="40000" aria-describedby="required-hint">1. 安装包 | 内测盘
-2. 用户文档 | 仓库 docs
-3. 第二版封面 | 附件</textarea>
+          <textarea id="ready-items" rows="5" maxlength="40000" aria-describedby="required-hint">安装包 | 内测盘
+用户文档 | 仓库 docs
+第二版封面 | 附件</textarea>
           <div class="app-actions">
             <button class="button" type="submit">生成结果</button>
           </div>

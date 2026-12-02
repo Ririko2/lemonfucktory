@@ -1,14 +1,13 @@
 (() => {
   const form = document.getElementById('report-form');
 
-  function parseItems(value) {
+  function parseItems(value, withNotes = false) {
     const items = new Map();
     for (const line of value.split(/\r?\n/)) {
-      const text = line.trim().replace(/^\p{Decimal_Number}+\s*[.．、)）:：]\s+/u, '');
-      const separator = text.search(/[|｜]/u);
-      const name = (separator === -1 ? text : text.slice(0, separator)).trim();
+      const separator = withNotes ? line.indexOf(' | ') : -1;
+      const name = (separator === -1 ? line : line.slice(0, separator)).trim();
       if (!name) continue;
-      const note = separator === -1 ? '' : text.slice(separator + 1).trim();
+      const note = separator === -1 ? '' : line.slice(separator + 3).trim();
       const key = name.normalize('NFC');
       if (!items.has(key)) items.set(key, { name, notes: new Set() });
       if (note) items.get(key).notes.add(note);
@@ -23,7 +22,7 @@
   function checkHandoff() {
     const subject = form.elements.subject.value.trim();
     const expected = parseItems(form.elements['required-items'].value);
-    const ready = parseItems(form.elements['ready-items'].value);
+    const ready = parseItems(form.elements['ready-items'].value, true);
     if (!expected.size) throw new Error('请在应交清单里填写至少一项。');
 
     const checklist = [];
