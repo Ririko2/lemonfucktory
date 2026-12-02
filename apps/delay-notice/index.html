@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>延期通知生成 · 柠檬糖水烧心曲</title>
+  <link rel="icon" href="../../assets/lllj/emblem.webp">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/tools.css">
+  <script src="../../assets/theme.js"></script>
+  <script defer src="../../assets/tool-export.js"></script>
+  <script defer src="../../assets/report-tool.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div id="scene" aria-hidden="true"></div>
+  <main class="app-shell">
+    <nav class="app-nav" aria-label="应用导航">
+      <a class="button secondary" href="../../index.html#apps">返回在线应用</a>
+      <button class="button secondary" type="button" data-theme-toggle hidden>切换到夜间</button>
+    </nav>
+    <article class="detail">
+      <h1>延期通知生成</h1>
+      <p>截止时间已经搬了三次家。这回把旧地址和新地址都留在群里，免得有人还在昨天的五点等你。</p>
+      <form id="report-form" class="app-form">
+        <fieldset class="report-fields" disabled>
+          <label for="subject">事项</label>
+          <input type="text" id="subject" value="发测试包" maxlength="120" required>
+          <p class="hint" id="deadline-hint">两个截止时间使用同一时区，按填写的日期和钟点计算。</p>
+          <label for="old-deadline">原截止时间</label>
+          <input type="datetime-local" id="old-deadline" min="1900-01-01T00:00" max="9999-12-31T23:59" value="2026-12-03T17:00" aria-describedby="deadline-hint" required>
+          <label for="new-deadline">新截止时间</label>
+          <input type="datetime-local" id="new-deadline" min="1900-01-01T00:00" max="9999-12-31T23:59" value="2026-12-04T10:30" aria-describedby="deadline-hint" required>
+          <label for="reason">延期原因（可留空）</label>
+          <textarea id="reason" rows="2" maxlength="500">正式签名还在排队。</textarea>
+          <label for="next-step">接下来怎么安排（可留空）</label>
+          <textarea id="next-step" rows="2" maxlength="500">签名完成后发下载链接，验收顺延到新截止时间之后。</textarea>
+          <div class="app-actions">
+            <button class="button" type="submit">生成结果</button>
+          </div>
+        </fieldset>
+      </form>
+      <h2><label for="result">延期通知</label></h2>
+      <section class="app-preview" aria-label="延期通知">
+        <textarea class="markdown-output report-output" id="result" rows="9" readonly></textarea>
+        <div class="app-actions">
+          <button class="button secondary" type="button" id="copy-result" disabled>复制结果</button>
+          <button class="button secondary" type="button" id="download-result" disabled>下载 TXT</button>
+        </div>
+        <p class="app-status" id="result-status" role="status">正在加载工具…</p>
+      </section>
+    </article>
+  </main>
+</body>
+</html>

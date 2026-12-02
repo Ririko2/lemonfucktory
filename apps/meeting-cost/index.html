@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>会议成本计算 · 柠檬糖水烧心曲</title>
+  <link rel="icon" href="../../assets/lllj/emblem.webp">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/tools.css">
+  <script src="../../assets/theme.js"></script>
+  <script defer src="../../assets/tool-export.js"></script>
+  <script defer src="../../assets/report-tool.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div id="scene" aria-hidden="true"></div>
+  <main class="app-shell">
+    <nav class="app-nav" aria-label="应用导航">
+      <a class="button secondary" href="../../index.html#apps">返回在线应用</a>
+      <button class="button secondary" type="button" data-theme-toggle hidden>切换到夜间</button>
+    </nav>
+    <article class="detail">
+      <h1>会议成本计算</h1>
+      <p>八个人只多开十五分钟。按主持人的钟，十五分钟。按全体的钟，两个人在会议室里消失了一小时。</p>
+      <form id="report-form" class="app-form">
+        <fieldset class="report-fields" disabled>
+          <label for="people">全程参会人数</label>
+          <input type="number" id="people" min="1" max="10000" step="1" value="8" required>
+          <label for="planned">计划开会时长（分钟）</label>
+          <input type="number" id="planned" min="1" max="1440" step="1" value="30" required>
+          <label for="actual">实际开会时长（分钟）</label>
+          <input type="number" id="actual" min="0" max="1440" step="1" value="45" required>
+          <label for="rate">人均每小时成本（元，可留空）</label>
+          <input type="number" id="rate" min="0" max="1000000" step="0.01" value="120">
+          <div class="app-actions">
+            <button class="button" type="submit">生成结果</button>
+          </div>
+        </fieldset>
+      </form>
+      <h2><label for="result">会议账单</label></h2>
+      <section class="app-preview" aria-label="会议账单">
+        <textarea class="markdown-output report-output" id="result" rows="9" readonly></textarea>
+        <div class="app-actions">
+          <button class="button secondary" type="button" id="copy-result" disabled>复制结果</button>
+          <button class="button secondary" type="button" id="download-result" disabled>下载 TXT</button>
+        </div>
+        <p class="app-status" id="result-status" role="status">正在加载工具…</p>
+      </section>
+    </article>
+  </main>
+</body>
+</html>

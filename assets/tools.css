@@ -76,7 +76,7 @@
   border: 0;
 }
 .report-fields label:not(:first-child) { margin-top: 4px; }
-.report-fields input {
+.report-fields input, .report-fields select {
   min-width: 0;
   max-width: 100%;
   padding: 8px 10px;
@@ -88,4 +88,5 @@
 }
 .report-fields input[type="number"] { width: 9rem; }
 .report-fields input[type="file"] { width: 100%; }
+.report-fields select { border-color: var(--accent); }
 .report-output { margin-bottom: 8px; }
