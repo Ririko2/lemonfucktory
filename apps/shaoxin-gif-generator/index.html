@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>烧心闪烁表情包生成器（野生军团 1:1 复刻版）</title>
+  <title>烧心闪烁表情包生成器</title>
   <style>
     :root {
       --bg: #f4f5f7;
@@ -42,6 +42,9 @@
       font-size: 13px;
       color: var(--muted);
     }
+    .back-link { display: inline-block; margin-bottom: 14px; color: var(--muted); }
+    .color-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+    .color-controls [hidden] { display: none; }
     .panel {
       background: var(--card);
       border: 1px solid var(--border);
@@ -250,6 +253,7 @@
 </head>
 <body>
   <div class="container">
+    <a class="back-link" href="../../index.html">← 柠檬糖水烧心曲</a>
     <div class="header">
       <h1>烧心闪烁表情包生成器</h1>
       <p>纯本地离线运行 · 透明背景 240×240 GIF · 点击生成的动图即可直接下载导入微信</p>
@@ -262,16 +266,15 @@
 匪夷所思
 胡搅蛮缠
 你礼貌吗</textarea>
-        <label><input id="gradientCheck" type="checkbox" /> 启用渐变（蓝紫粉）</label><br>
       </label>
 
       <div class="controls-grid">
         <label class="field">
           <span>闪烁模式</span>
           <select id="modeSelect">
-            <option value="classic" selected>原版 1:1 脉冲（野生军团）</option>
-            <option value="flash">红橙爆闪加强版</option>
-            <option value="shake">疯癫高频抖动版</option>
+            <option value="classic" selected>脉冲</option>
+            <option value="flash">加强脉冲（纯色时换色）</option>
+            <option value="shake">抖动</option>
           </select>
         </label>
 
@@ -286,15 +289,21 @@
         </label>
 
         <label class="field">
-          <span>主色 / 白描边</span>
-          <div style="display:flex; gap:8px; align-items:center;">
-            <input id="fillColor" type="color" value="#ff0000" title="文字主色" />
-            <input id="outlineColor" type="color" value="#ffffff" title="外描边色" />
-            <label class="inline" style="margin-left:4px;">
-              <input id="tightCheck" type="checkbox" /> 裁剪留白
-            </label>
-          </div>
+          <span>配色方式</span>
+          <select id="colorMode" aria-describedby="colorModeHint">
+            <option value="solid" selected>纯色</option>
+            <option value="time">时间渐变</option>
+            <option value="static">空间静态渐变</option>
+            <option value="flow">空间动态渐变</option>
+          </select>
+          <small id="colorModeHint">用主色填满文字。</small>
         </label>
+      </div>
+      <div class="row color-controls">
+        <label class="field" id="fillColorField">主色 <input id="fillColor" type="color" value="#ff0000" /></label>
+        <label class="field" id="endColorField" hidden>过渡色 <input id="endColor" type="color" value="#ff4762" /></label>
+        <label class="field">描边 <input id="outlineColor" type="color" value="#ffffff" /></label>
+        <label class="inline"><input id="tightCheck" type="checkbox" /> 裁剪留白</label>
       </div>
 
       <div class="actions">
@@ -613,7 +622,7 @@
     }
 
     // =========================================================================
-    // 3. 文字排版与 1:1「野生军团」三层超采样渲染引擎
+    // 3. 文字排版与三层超采样渲染
     // =========================================================================
     const FONT_FAMILY = '"Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", "Heiti SC", "WenQuanYi Zen Hei", sans-serif';
 
@@ -704,9 +713,31 @@
       }
     }
 
+    const spatialStops = [[0, '#75aff3'], [0.37, '#ae88e9'], [0.70, '#ea92bd'], [1, '#edbc70']];
+
+    function spatialFill(ctx, left, right, phase) {
+      const width = Math.max(1, right - left);
+      if (phase === null) {
+        const gradient = ctx.createLinearGradient(left, 0, left + width, 0);
+        for (const [position, color] of spatialStops) gradient.addColorStop(position, color);
+        return gradient;
+      }
+
+      // 镜像色带连续两次，移动一个完整周期后自然回到首帧。
+      const start = left - phase * width * 2;
+      const gradient = ctx.createLinearGradient(start, 0, start + width * 4, 0);
+      for (const [position, color] of spatialStops) {
+        gradient.addColorStop(position / 4, color);
+        gradient.addColorStop((2 - position) / 4, color);
+        gradient.addColorStop((2 + position) / 4, color);
+        gradient.addColorStop((4 - position) / 4, color);
+      }
+      return gradient;
+    }
+
     function renderFrameCanvas(opts) {
       const {
-        lines, baseFontSize, size, fillHex, outlineHex, gradient,
+        lines, baseFontSize, size, fill, outlineHex, colorMode, phase,
         scale, boldSwell, jitterX, jitterY,
         outlinePx, shadowDx, shadowDy, letterSpacingRatio, ss = 3,
       } = opts;
@@ -726,13 +757,15 @@
       const swellW = boldSwell * 2 * ss;
       const whiteW = (outlinePx + boldSwell) * 2 * ss;
 
-      let fillStyle = fillHex;
-      if (gradient) {
-        const grad = ctx.createLinearGradient(0, 0, W, H);
-        grad.addColorStop(0, '#8888FF');
-        grad.addColorStop(0.5, '#CC88FF');
-        grad.addColorStop(1, '#FF88CC');
-        fillStyle = grad;
+      let fillStyle = fill;
+      if (colorMode === 'static' || colorMode === 'flow') {
+        let left = cx, right = cx;
+        drawCharsPass(ctx, lines, fs, cx, cy, letterSpacingRatio, (ch, x) => {
+          const {actualBoundingBoxLeft, actualBoundingBoxRight} = ctx.measureText(ch);
+          left = Math.min(left, x - actualBoundingBoxLeft);
+          right = Math.max(right, x + actualBoundingBoxRight);
+        });
+        fillStyle = spatialFill(ctx, left, right, colorMode === 'flow' ? phase : null);
       }
 
       ctx.lineJoin = "round";
@@ -761,7 +794,7 @@
       });
       ctx.restore();
 
-      // 3) 顶层：高饱和鲜红主字
+      // 3) 顶层：文字填色
       ctx.fillStyle = fillStyle;
       ctx.strokeStyle = fillStyle;
       ctx.lineWidth = swellW;
@@ -816,14 +849,27 @@
         ];
       }
 
-      const canvases = specs.map((sp) =>
-        renderFrameCanvas({
+      const endRgb = hexToRgb(cfg.endHex);
+      const frameCount = cfg.colorMode === 'flow'
+        ? specs.length * Math.max(4, Math.round(1200 / cfg.intervalMs / specs.length))
+        : cfg.colorMode === 'time' ? 8 : specs.length;
+      const canvases = Array.from({length: frameCount}, (_, index) => {
+        const sp = specs[index % specs.length];
+        const phase = index / frameCount;
+        let fill = sp.fill;
+        if (cfg.colorMode === 'time') {
+          const amount = (1 - Math.cos(phase * Math.PI * 2)) / 2;
+          const channels = fillRgb.map((value, channel) => Math.round(value + (endRgb[channel] - value) * amount));
+          fill = `rgb(${channels.join(', ')})`;
+        }
+        return renderFrameCanvas({
           lines,
           baseFontSize,
           size,
-          fillHex: sp.fill,
+          fill,
           outlineHex: cfg.outlineHex,
-          gradient: cfg.gradient,
+          colorMode: cfg.colorMode,
+          phase,
           outlinePx: 2.5,
           shadowDx: 1.0,
           shadowDy: 1.15,
@@ -832,8 +878,8 @@
           boldSwell: sp.swell,
           jitterX: sp.jx,
           jitterY: sp.jy,
-        })
-      );
+        });
+      });
 
       let outW = size, outH = size, cropY0 = 0;
       if (cfg.tight) {
@@ -890,6 +936,8 @@
     const pulseRange = document.getElementById("pulseRange");
     const pulseVal = document.getElementById("pulseVal");
     const fillColor = document.getElementById("fillColor");
+    const colorMode = document.getElementById("colorMode");
+    const endColor = document.getElementById("endColor");
     const outlineColor = document.getElementById("outlineColor");
     const tightCheck = document.getElementById("tightCheck");
     const genBtn = document.getElementById("genBtn");
@@ -903,6 +951,19 @@
 
     intervalRange.addEventListener("input", () => { intervalVal.textContent = intervalRange.value; });
     pulseRange.addEventListener("input", () => { pulseVal.textContent = Number(pulseRange.value).toFixed(2); });
+
+    const colorHints = {
+      solid: '用主色填满文字。',
+      time: '整组文字逐帧换色。',
+      static: '蓝紫粉金横向铺满字面。',
+      flow: '蓝紫粉金色带穿过字面。',
+    };
+    colorMode.addEventListener('change', () => {
+      const mode = colorMode.value;
+      document.getElementById('fillColorField').hidden = mode === 'static' || mode === 'flow';
+      document.getElementById('endColorField').hidden = mode !== 'time';
+      document.getElementById('colorModeHint').textContent = colorHints[mode];
+    });
 
     document.querySelectorAll(".bg-dot").forEach((dot) => {
       dot.addEventListener("click", () => {
@@ -930,7 +991,7 @@
       });
     });
 
-    function runGenerate() {
+    async function runGenerate() {
       const rawLines = textInput.value
         .split(/\r?\n/)
         .map((s) => s.trim())
@@ -942,6 +1003,7 @@
       }
 
       genBtn.disabled = true;
+      clearBtn.disabled = true;
       clearGallery();
       statusText.textContent = `正在生成 ${rawLines.length} 个 GIF...`;
 
@@ -952,62 +1014,63 @@
         fillHex: fillColor.value,
         outlineHex: outlineColor.value,
         tight: tightCheck.checked,
-        gradient: document.getElementById('gradientCheck').checked,
+        colorMode: colorMode.value,
+        endHex: endColor.value,
       };
 
-      // 异步分帧渲染，避免大量文字时卡住界面
-      setTimeout(() => {
-        try {
-          const t0 = performance.now();
-          for (const line of rawLines) {
-            const { blob, sizeKB } = generateOneGif(line, cfg);
-            const url = URL.createObjectURL(blob);
-            const suffix = cfg.mode === "classic" ? "" : `_${cfg.mode}`;
-            const filename = `${safeFilename(line)}${suffix}.gif`;
-            generatedItems.push({ url, filename });
+      try {
+        const t0 = performance.now();
+        for (const line of rawLines) {
+          await new Promise(resolve => setTimeout(resolve, 0));
+          const { blob, sizeKB } = generateOneGif(line, cfg);
+          const url = URL.createObjectURL(blob);
+          const suffix = [cfg.mode === 'classic' ? '' : cfg.mode, cfg.colorMode === 'solid' ? '' : cfg.colorMode]
+            .filter(Boolean).map(value => `_${value}`).join('');
+          const filename = `${safeFilename(line)}${suffix}.gif`;
+          generatedItems.push({ url, filename });
 
-            const card = document.createElement("div");
-            card.className = "gif-card";
+          const card = document.createElement("div");
+          card.className = "gif-card";
 
-            const stage = document.createElement("div");
-            stage.className = "gif-stage";
-            stage.title = `点击下载 ${filename}`;
-            stage.addEventListener("click", () => triggerDownload(url, filename));
+          const stage = document.createElement("div");
+          stage.className = "gif-stage";
+          stage.title = `点击下载 ${filename}`;
+          stage.addEventListener("click", () => triggerDownload(url, filename));
 
-            const img = document.createElement("img");
-            img.src = url;
-            img.alt = line;
-            stage.appendChild(img);
+          const img = document.createElement("img");
+          img.src = url;
+          img.alt = line;
+          stage.appendChild(img);
 
-            const badge = document.createElement("span");
-            badge.className = "dl-badge";
-            badge.textContent = "点击下载";
-            stage.appendChild(badge);
+          const badge = document.createElement("span");
+          badge.className = "dl-badge";
+          badge.textContent = "点击下载";
+          stage.appendChild(badge);
 
-            const meta = document.createElement("div");
-            meta.className = "gif-meta";
-            const nameSpan = document.createElement("span");
-            nameSpan.className = "gif-name";
-            nameSpan.textContent = line;
-            const sizeSpan = document.createElement("span");
-            sizeSpan.textContent = `${sizeKB} KB`;
-            meta.appendChild(nameSpan);
-            meta.appendChild(sizeSpan);
+          const meta = document.createElement("div");
+          meta.className = "gif-meta";
+          const nameSpan = document.createElement("span");
+          nameSpan.className = "gif-name";
+          nameSpan.textContent = line;
+          const sizeSpan = document.createElement("span");
+          sizeSpan.textContent = `${sizeKB} KB`;
+          meta.appendChild(nameSpan);
+          meta.appendChild(sizeSpan);
 
-            card.appendChild(stage);
-            card.appendChild(meta);
-            gallery.appendChild(card);
-          }
-          const ms = Math.round(performance.now() - t0);
-          statusText.textContent = `已生成 ${rawLines.length} 个 GIF（耗时 ${ms} ms），点击动图即可下载`;
-          dlAllBtn.disabled = generatedItems.length === 0;
-        } catch (err) {
-          console.error(err);
-          statusText.textContent = "生成失败：" + (err && err.message ? err.message : String(err));
-        } finally {
-          genBtn.disabled = false;
+          card.appendChild(stage);
+          card.appendChild(meta);
+          gallery.appendChild(card);
         }
-      }, 20);
+        const ms = Math.round(performance.now() - t0);
+        statusText.textContent = `已生成 ${rawLines.length} 个 GIF（耗时 ${ms} ms），点击动图即可下载`;
+      } catch (err) {
+        console.error(err);
+        statusText.textContent = "生成失败：" + (err && err.message ? err.message : String(err));
+      } finally {
+        genBtn.disabled = false;
+        clearBtn.disabled = false;
+        dlAllBtn.disabled = generatedItems.length === 0;
+      }
     }
 
     genBtn.addEventListener("click", runGenerate);
