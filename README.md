@@ -17,6 +17,8 @@
 - [会议成本计算](apps/meeting-cost/index.html)用参会人数计算实际占用和超出计划的人时，可填时薪估算金额。
 - [延期通知生成](apps/delay-notice/index.html)计算顺延时长，生成带有新旧截止时间和后续安排的通知。
 - [交付清单检查](apps/handoff-check/index.html)核对缺件与额外附件，生成可带链接或备注的交接清单。
+- [终版文本对比](apps/text-compare/index.html)粘贴两版文本，列出新增、删除和对应行号。
+- [截图打码与编号](apps/screenshot-markup/index.html)在截图上画不透明遮盖和顺序编号，下载原尺寸 PNG。
 
 首页的[烧心小作文](index.html#essays)可以直接展开阅读。
 

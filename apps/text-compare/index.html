@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>终版文本对比 · 柠檬糖水烧心曲</title>
+  <link rel="icon" href="../../assets/lllj/emblem.webp">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/tools.css">
+  <script src="../../assets/theme.js"></script>
+  <script defer src="../../assets/tool-export.js"></script>
+  <script defer src="../../assets/report-tool.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div id="scene" aria-hidden="true"></div>
+  <main class="app-shell">
+    <nav class="app-nav" aria-label="应用导航">
+      <a class="button secondary" href="../../index.html#apps">返回在线应用</a>
+      <button class="button secondary" type="button" data-theme-toggle hidden>切换到夜间</button>
+    </nav>
+    <article class="detail">
+      <h1>终版文本对比</h1>
+      <p>群里说「就改了一行」。删了一行，补了一行，又把发版日期从周三改到了周五。这三行商量了一下，决定派一行当代表。</p>
+      <form id="report-form" class="app-form">
+        <fieldset class="report-fields" disabled>
+          <p class="hint" id="compare-hint">粘贴两版文本，每版最多 600 行、40,000 字符。按整行比较，删除项沿用旧版行号，新增项使用新版行号。</p>
+          <div class="compare-fields">
+            <label for="before">旧版文本
+              <textarea id="before" rows="8" aria-describedby="compare-hint">周三发布测试包
+测试组今天验收
+反馈发到原群</textarea>
+            </label>
+            <label for="after">新版文本
+              <textarea id="after" rows="8" aria-describedby="compare-hint">周五发布测试包
+测试组今天验收
+反馈发到原群
+发布前再确认一次日期</textarea>
+            </label>
+          </div>
+          <div class="app-actions">
+            <button class="button" type="submit">生成结果</button>
+          </div>
+        </fieldset>
+      </form>
+      <h2><label for="result">逐行变更</label></h2>
+      <section class="app-preview" aria-label="逐行变更">
+        <textarea class="markdown-output report-output" id="result" rows="10" readonly></textarea>
+        <div class="app-actions">
+          <button class="button secondary" type="button" id="copy-result" disabled>复制结果</button>
+          <button class="button secondary" type="button" id="download-result" disabled>下载 TXT</button>
+        </div>
+        <p class="app-status" id="result-status" role="status">正在加载工具…</p>
+      </section>
+      <p>只需写一条变更的原因和影响时，可以 <a href="../request-diff/index.html">制作需求变更对照卡</a>。</p>
+    </article>
+  </main>
+</body>
+</html>

@@ -90,3 +90,26 @@
 .report-fields input[type="file"] { width: 100%; }
 .report-fields select { border-color: var(--accent); }
 .report-output { margin-bottom: 8px; }
+.compare-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.compare-fields label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.report-fields .compare-fields label { margin-top: 0; }
+.image-preview canvas {
+  width: auto;
+  max-width: 100%;
+  max-height: 65vh;
+  border-radius: 0;
+  cursor: crosshair;
+  touch-action: none;
+}
+.image-preview canvas[hidden] { display: none; }
+@media (max-width: 540px) {
+  .compare-fields { grid-template-columns: 1fr; }
+}

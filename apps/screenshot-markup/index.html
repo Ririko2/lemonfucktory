@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>截图打码与编号 · 柠檬糖水烧心曲</title>
+  <link rel="icon" href="../../assets/lllj/emblem.webp">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/tools.css">
+  <script src="../../assets/theme.js"></script>
+  <script defer src="../../assets/tool-export.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div id="scene" aria-hidden="true"></div>
+  <main class="app-shell">
+    <nav class="app-nav" aria-label="应用导航">
+      <a class="button secondary" href="../../index.html#apps">返回在线应用</a>
+      <button class="button secondary" type="button" data-theme-toggle hidden>切换到夜间</button>
+    </nav>
+    <article class="detail">
+      <h1>截图打码与编号</h1>
+      <p>我请你截一下报错。你把报错、群备注、外卖取餐码和电量 3% 一起发来了。报错只有一角，用编号给它带一下路，顺手盖住其他该盖的东西。</p>
+      <div class="app-form">
+        <fieldset class="report-fields" disabled>
+          <label for="image-file">选择截图</label>
+          <input type="file" id="image-file" accept="image/png,image/jpeg,image/webp" aria-describedby="image-hint">
+          <p class="hint" id="image-hint">可粘贴截图或选择 PNG、JPEG、WebP 图片。最大 20 MiB、1,600 万像素，单边不超过 8192 像素。处理和导出均在当前浏览器内完成。</p>
+          <label for="edit-mode">编辑方式</label>
+          <select id="edit-mode">
+            <option value="cover">不透明遮盖</option>
+            <option value="number">顺序编号</option>
+          </select>
+          <p class="hint" id="canvas-hint">拖出方框遮盖敏感信息，或点一下放入编号。下载的 PNG 会把标记画进像素。</p>
+          <div class="app-actions">
+            <button class="button secondary" type="button" id="undo" disabled>撤销上一步</button>
+            <button class="button" type="button" id="download" disabled>下载 PNG</button>
+          </div>
+        </fieldset>
+      </div>
+      <h2>截图预览</h2>
+      <div class="app-preview image-preview">
+        <canvas id="image-canvas" aria-label="截图编辑区" aria-describedby="canvas-hint" hidden></canvas>
+        <p class="app-status" role="status" id="image-status">正在加载工具…</p>
+      </div>
+      <p>发报错时还需要问清楚怎么复现，可以用 <a href="../essay-generator/index.html">小作文生成器</a> 起一份询问。</p>
+    </article>
+  </main>
+</body>
+</html>
