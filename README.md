@@ -14,6 +14,7 @@
 - [开会时间交集](apps/meeting-overlap/index.html)找出同一天内所有参与者共有的空档。
 - [终版文件批量改名](apps/batch-rename/index.html)预览顺序编号，把改名的副本打包下载。
 - [发癫小作文生成器](apps/essay-generator/index.html)按八种群聊场景写小作文，保留事项、请求和期望回复时间，可切换成直说。
+- [逆天素材库](apps/material-library/index.html)在浏览器内分开保存素材本体和说明，支持 UTF-8 文本导入、搜索、复制及 JSON 备份。
 - [会议成本计算](apps/meeting-cost/index.html)用参会人数计算实际占用和超出计划的人时，可填时薪估算金额。
 - [延期通知生成](apps/delay-notice/index.html)计算顺延时长，生成带有新旧截止时间和后续安排的通知。
 - [交付清单检查](apps/handoff-check/index.html)核对缺件与额外附件，生成可带链接或备注的交接清单。

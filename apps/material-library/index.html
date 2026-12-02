@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>逆天素材库 · 柠檬糖水烧心曲</title>
+  <link rel="icon" href="../../assets/lllj/emblem.webp">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/tools.css">
+  <script src="../../assets/theme.js"></script>
+  <script defer src="../../assets/tool-export.js"></script>
+  <script defer src="app.js"></script>
+  <style>
+    .library { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; }
+    .library h2 { margin: 0 0 10px; }
+    .library .app-form, .library > section { min-width: 0; align-self: start; }
+    #materials { display: grid; gap: 10px; margin-block: 10px; }
+    #materials dl { margin: 0; }
+    #materials dt { font-weight: 700; }
+    #materials dd { margin: 4px 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .library button[hidden] { display: none; }
+    .backup { margin-top: 16px; }
+    @media (max-width: 740px) { .library { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+  <div id="scene" aria-hidden="true"></div>
+  <main class="app-shell">
+    <nav class="app-nav" aria-label="应用导航">
+      <a class="button secondary" href="../../index.html#apps">返回在线应用</a>
+      <button class="button secondary" type="button" data-theme-toggle hidden>切换到夜间</button>
+    </nav>
+    <article class="detail">
+      <h1>逆天素材库</h1>
+      <p>存下好用的小骚话。素材保存在当前浏览器里，换设备时可用 JSON 备份迁移。</p>
+      <p class="app-status" id="status" role="status">正在读取素材库…</p>
+      <div class="library">
+        <form class="app-form app-preview" id="material-form" aria-labelledby="editor-heading">
+          <h2 id="editor-heading">新增素材</h2>
+          <fieldset class="report-fields" id="editor-fields" disabled>
+            <label for="body">本体</label>
+            <textarea id="body" rows="6" required placeholder="我在消息框门口缴物业费。"></textarea>
+            <label for="text-file">从文本文件填入本体</label>
+            <input id="text-file" type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" aria-describedby="text-hint">
+            <p class="hint" id="text-hint">支持 UTF-8 的 TXT、Markdown。读取后替换上面的本体，点击保存才会入库。</p>
+            <label for="notes">说明（选填）</label>
+            <textarea id="notes" rows="3" placeholder="群聊催进度，关系熟再用。"></textarea>
+            <div class="app-actions">
+              <button class="button" id="save" type="submit">保存素材</button>
+              <button class="button secondary" id="cancel" type="button" hidden>取消编辑</button>
+            </div>
+          </fieldset>
+        </form>
+        <section aria-labelledby="list-heading">
+          <h2 id="list-heading">已存素材</h2>
+          <div class="report-fields app-form">
+            <label for="search">搜索本体或说明</label>
+            <input type="search" id="search">
+          </div>
+          <p id="count"></p>
+          <div id="materials"></div>
+          <button class="button secondary" type="button" id="show-more" hidden>显示更多</button>
+        </section>
+      </div>
+      <details class="backup">
+        <summary>备份与恢复</summary>
+        <p>备份包含全部素材。导入时追加到当前素材库，本体和说明都相同的条目只保留一份。</p>
+        <fieldset class="report-fields app-form" id="backup-fields" disabled>
+          <div class="app-actions">
+            <button class="button secondary" id="backup-download" type="button">导出备份</button>
+          </div>
+          <label for="backup-file">导入 JSON 备份</label>
+          <input id="backup-file" type="file" accept=".json,application/json">
+        </fieldset>
+      </details>
+    </article>
+  </main>
+</body>
+</html>
