@@ -4,6 +4,7 @@
   const importStatus = document.getElementById('grade-import-status');
   const targetCourse = document.getElementById('target-course');
   const targetGrade = document.getElementById('target-gpa');
+  const maxCourseText = 24000;
   function format(value) {
     const magnitude = Math.abs(value);
     const scaled = magnitude * 16;
@@ -19,6 +20,7 @@
   const weightedPoints = (course, score) => points(score) * course.credit * course.weight;
 
   function parseGrades() {
+    if (input.value.length > maxCourseText) throw new Error(`课程表超过 ${maxCourseText} 个字符。请删掉多余的列或空白。`);
     const courses = [];
     input.value.split(/\r?\n/).forEach((line, index) => {
       if (!line.trim()) return;
@@ -82,7 +84,7 @@
           || value < 0 || value > 100 || (i > 0 && value === 0) || !/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(String(value)))) fail();
         return [JSON.stringify(name), ...numbers].join(' | ');
       }).join('\n');
-      if (next.length > 24000) throw new Error('成绩文件内容超过课程表容量。');
+      if (next.length > maxCourseText) throw new Error(`导入后课程表超过 ${maxCourseText} 个字符。`);
       if (input.value !== previous || targetCourse.value !== previousTarget || targetGrade.value !== previousGpa) {
         throw new Error('读取期间修改了课程表或目标，请重新选择文件。');
       }

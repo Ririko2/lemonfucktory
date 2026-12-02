@@ -8,6 +8,7 @@
   let report;
 
   function parseEvents() {
+    if (input.value.length > 18000) throw new Error('事件记录超过 18000 个字符。请缩短备注或分开整理。');
     const events = [];
     input.value.split(/\r?\n/).forEach((line, index) => {
       if (!line.trim()) return;

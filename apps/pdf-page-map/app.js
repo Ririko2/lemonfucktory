@@ -53,6 +53,7 @@
   }
 
   function parseSegments(total) {
+    if (segmentsInput.value.length > 20000) throw new Error('分段校准超过 20000 个字符。请缩短分段名或删去空白。');
     const segments = [];
     segmentsInput.value.split(/\r?\n/).forEach((line, index) => {
       if (!line.trim()) return;
@@ -225,6 +226,7 @@
   }
 
   window.initReportTool('PDF 页码对照', () => {
+    if (queryInput.value.length > 128) throw new Error('查询页码最多 128 个字符。');
     const useBuiltin = builtin.checked && metadata;
     const total = useBuiltin ? metadata.count : totalInput.valueAsNumber || 1000000;
     const query = queryInput.value.trim();

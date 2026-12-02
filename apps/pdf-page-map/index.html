@@ -32,7 +32,7 @@
           <input type="number" id="pdf-total" min="1" max="1000000" step="1">
           <label for="segments">分段校准</label>
           <p class="hint" id="segments-hint">从封面起数，每行填「PDF 起始页 | PDF 结束页 | 对应印刷起始页 | 分段名」。同段印刷页码逐页加一，支持 1、0、i、IV 等写法。有插页、跳号或重新编号时另写一段。</p>
-          <textarea id="segments" rows="6" maxlength="20000" aria-describedby="segments-hint" spellcheck="false" required>3 | 5 | i | 前言
+          <textarea id="segments" rows="6" aria-describedby="segments-hint" spellcheck="false" required>3 | 5 | i | 前言
 6 | 13 | 1 | 正文
 15 | 20 | 1 | 附录</textarea>
           <div class="compare-fields">
@@ -43,7 +43,7 @@
               </select>
             </label>
             <label for="query">要查的页码
-              <input id="query" value="4" maxlength="128" required>
+              <input id="query" value="4" required>
             </label>
           </div>
           <div class="app-actions"><button class="button" type="submit">查询页码</button></div>
