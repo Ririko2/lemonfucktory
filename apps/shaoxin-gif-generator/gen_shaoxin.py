@@ -467,7 +467,7 @@ def safe_filename(text: str) -> str:
 
 def main():
     parser = argparse.ArgumentParser(
-        description="烧心闪烁红字 GIF 表情包批量生成器（1:1 复刻微信「野生军团」风格）"
+        description="柠檬糖水烧心曲 - 柚子厨专属整活生成器（复刻微信「野生军团」风格）"
     )
     parser.add_argument("texts", nargs="*", help="要生成的文字列表，可传入多个，用 \\n 可手动换行")
     parser.add_argument("-f", "--file", type=str, help="批量文字文件（每行一个表情包文案）")
