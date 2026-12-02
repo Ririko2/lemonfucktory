@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>撤回消息短剧 · 柠檬糖水烧心曲</title>
+  <link rel="icon" href="../../assets/lllj/emblem.webp">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/tools.css">
+  <script src="../../assets/theme.js"></script>
+  <script defer src="../../assets/gif.js"></script>
+  <script defer src="../../assets/tool-export.js"></script>
+  <script defer src="../../assets/animation-tool.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div id="scene" aria-hidden="true"></div>
+  <main class="app-shell">
+    <nav class="app-nav" aria-label="应用导航">
+      <a class="button secondary" href="../../index.html#apps">返回在线应用</a>
+      <button class="button secondary" type="button" data-theme-toggle hidden>切换到夜间</button>
+    </nav>
+    <article class="detail">
+      <h1>撤回消息短剧</h1>
+      <p>一句话能撤回三次，第四次还得发。</p>
+      <form id="script-form" class="app-form">
+        <label for="script">编辑脚本</label>
+        <p class="hint" id="format-hint">人物 | 消息 | 停留毫秒。撤回时写：撤回 | 人物 | 停留毫秒。</p>
+        <textarea class="script" id="script" aria-describedby="format-hint script-status" spellcheck="false" maxlength="1700"></textarea>
+        <div class="app-actions">
+          <button class="button" type="submit">应用脚本</button>
+          <button class="button secondary" type="button" data-example="default">就定这版</button>
+          <button class="button secondary" type="button" data-example="alternate">几点收工</button>
+        </div>
+        <p id="script-status" class="app-status" role="status"></p>
+      </form>
+      <h2>预览与导出</h2>
+      <section class="app-preview" aria-label="脚本预览">
+        <canvas width="480" height="390" aria-label="撤回消息短剧预览"></canvas>
+        <p id="frame-label"></p>
+        <div class="app-actions">
+          <button class="button secondary" type="button" id="play">播放</button>
+          <button class="button secondary" type="button" id="next">下一帧</button>
+          <button class="button" type="button" id="download-gif">下载 GIF</button>
+        </div>
+      </section>
+    </article>
+  </main>
+</body>
+</html>

@@ -1,8 +1,14 @@
 # 柠檬糖水烧心曲
 
-输入文字，批量生成透明 GIF 表情包。打开根目录的 [index.html](index.html) 查看三种渐变示例，或直接打开[烧心闪烁表情包生成器](apps/shaoxin-gif-generator/index.html)。网页可离线使用，文字在浏览器内处理。
+个人开源软件发布总站。打开[首页](index.html)浏览在线应用、开源项目和更新记录。
 
-## 网页版
+## 在线应用
+
+[烧心闪烁表情包生成器](apps/shaoxin-gif-generator/index.html)输入文字并批量导出透明 GIF。三种渐变示例在制作页的「渐变示例与用法」中，文字在浏览器内处理。
+
+- [进度条回退生成器](apps/progress-rollback/index.html)编排阶段、进度和停留时间，导出 GIF 或单帧 PNG。
+- [撤回消息短剧](apps/message-replay/index.html)编排发送和撤回事件，导出 GIF。
+- [需求变更对照卡](apps/request-diff/index.html)填写原要求、新要求与影响，导出 PNG 或复制 Markdown。
 
 每行输入一个表情的文案。用 `\n` 手动换行，也可以让工具自动换行。分别选择闪烁模式和配色。
 
@@ -13,7 +19,7 @@
 
 点击预览下载 GIF。默认大小为 240×240，启用裁剪留白后会缩短画布高度。
 
-## Python 版
+## 表情包生成器 Python 版
 
 命令行支持纯色脉冲、爆闪和抖动，桌面窗口可生成默认的红色脉冲表情。三种渐变在网页版使用。
 
@@ -25,6 +31,12 @@ python3 gui_shaoxin.py
 
 Python 版需要 Pillow、NumPy 和中文字体。桌面窗口还需要 Tkinter。
 
+## 开源项目
+
+[LLLJ DSH 皮肤](projects/lllj-dsh-skin/index.html)提供 DeepSeek Harness 的昼夜主题、角色头像和任务完成卡。首页的项目区还收录同账号的四个公开仓库。 [项目目录](index.html#projects)
+
 ## 静态网站
 
-发布根目录的 `index.html`、`assets/` 和 `apps/shaoxin-gif-generator/index.html`，保留它们的相对位置。展示页、示例和生成器均为静态文件。
+发布根目录的 `index.html`、`assets/`、`apps/` 中的网页和 `projects/`，保留它们的相对位置。网页和表情包生成器可以离线打开，不需要构建服务。
+
+LLLJ 角色、CG 和 SD 素材版权归 ゆずソフト / YUZUSOFT 所有。素材来源和后续应用规划见[站点改版计划](docs/站点改版计划.md)。

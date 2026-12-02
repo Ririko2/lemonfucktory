@@ -3,205 +3,149 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="输入文字，制作带脉冲、抖动和渐变的透明 GIF 表情包。">
+  <meta name="description" content="柠檬糖水烧心曲的在线应用、开源项目和发布记录。">
   <title>柠檬糖水烧心曲</title>
-  <style>
-    :root {
-      color-scheme: light;
-      --paper: #f9f6ef;
-      --ink: #241f31;
-      --muted: #625d70;
-      --line: #251e351f;
-      --accent: #64469d;
-      --ramp: linear-gradient(105deg, #75aff3, #ae88e9 37%, #ea92bd 70%, #edbc70);
-    }
-    *, *::before, *::after { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: var(--paper);
-      color: var(--ink);
-      font-family: "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-    }
-    a { color: inherit; }
-    button { font: inherit; }
-    :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
-    .wrap { width: min(1120px, calc(100% - 64px)); margin-inline: auto; }
-    .header { border-bottom: 1px solid var(--line); }
-    .header .wrap, .footer .wrap {
-      min-height: 64px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-    .brand { font-weight: 800; text-decoration: none; }
-    .source { font-size: .9rem; color: var(--muted); text-underline-offset: 4px; }
-    .hero {
-      background:
-        radial-gradient(ellipse at 90% 16%, #efbd9545, transparent 50%),
-        radial-gradient(ellipse at 18% 80%, #a18ff326, transparent 55%);
-    }
-    .hero .wrap {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      align-items: center;
-      gap: clamp(26px, 6vw, 80px);
-      padding-block: clamp(42px, 9vw, 116px);
-    }
-    h1 {
-      margin: 0;
-      font-size: clamp(2.65rem, 5.15vw, 5rem);
-      font-weight: 900;
-      line-height: 1.12;
-      letter-spacing: -.07em;
-      overflow-wrap: anywhere;
-    }
-    .intro { margin-block: 24px 30px; line-height: 1.85; color: var(--muted); }
-    .launch {
-      display: inline-block;
-      padding: 13px 19px;
-      border-radius: 9px;
-      background: var(--ink);
-      color: white;
-      font-weight: 700;
-      text-decoration: none;
-    }
-    .launch:hover { background: var(--accent); }
-    .demo {
-      padding: clamp(12px, 2.5vw, 24px);
-      border: 1px solid transparent;
-      border-radius: 24px;
-      background: linear-gradient(#fdfaf4, #fdfaf4) padding-box, var(--ramp) border-box;
-      box-shadow: 0 16px 42px #2b1f4314;
-    }
-    .demo h2 { margin: 0 0 12px; font-size: 1rem; }
-    .stage {
-      display: grid;
-      place-items: center;
-      min-height: clamp(170px, 28vw, 276px);
-      border-radius: 15px;
-      background:
-        radial-gradient(ellipse at 12% 25%, #bad9fb, transparent 55%),
-        radial-gradient(ellipse at 90% 70%, #f7d7b0, transparent 55%),
-        radial-gradient(ellipse at 80% 5%, #f2c3d8, transparent 62%), #e9dcfa;
-    }
-    .stage img { display: block; width: min(240px, 80%); height: auto; }
-    .mode-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-    .mode-buttons button, .play {
-      padding: 8px 11px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: #fffdf9;
-      color: var(--ink);
-      cursor: pointer;
-    }
-    .mode-buttons button[aria-pressed="true"] { background: #eee4fb; border-color: #9d84c5; }
-    .demo-bottom {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-top: 12px;
-    }
-    .demo-bottom p { margin: 0; font-size: .88rem; color: var(--muted); }
-    .steps { padding-block: 48px 56px; border-top: 1px solid var(--line); }
-    .steps h2 { margin: 0 0 24px; font-size: 1.5rem; }
-    .steps ol {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 24px;
-      margin: 0;
-      padding: 0;
-      list-style-position: inside;
-    }
-    .steps li { padding-top: 12px; border-top: 1px solid var(--line); }
-    .steps li::marker { color: var(--accent); }
-    .steps li p { margin: 6px 0 0; color: var(--muted); line-height: 1.75; }
-    .footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
-    @media (max-width: 750px) {
-      .wrap { width: calc(100% - 36px); }
-      .hero .wrap, .steps ol { grid-template-columns: 1fr; }
-      .steps ol { gap: 16px; }
-    }
-  </style>
+  <link rel="icon" href="assets/lllj/emblem.webp">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/theme.js"></script>
 </head>
 <body>
-  <header class="header">
-    <div class="wrap">
-      <a class="brand" href="./index.html">柠檬糖水烧心曲</a>
-      <a class="source" href="https://gitee.com/kurumi0721114514/lemonade-fucktory">Gitee 源码 ↗</a>
+  <div id="scene" aria-hidden="true"></div>
+  <a class="skip-link" href="#main">跳到内容</a>
+  <aside class="sidebar">
+    <a class="brand" href="index.html" aria-current="page">
+      <img src="assets/lllj/emblem.webp" width="40" height="40" alt="">
+      <span>柠檬糖水烧心曲</span>
+    </a>
+    <nav aria-label="总站导航">
+      <a href="#about">本站介绍</a>
+      <a href="#apps">在线应用</a>
+      <a href="#projects">开源项目</a>
+      <a href="#updates">更新记录</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button type="button" data-theme-toggle hidden>切换到夜间</button>
+      <a href="https://gitee.com/kurumi0721114514/lemonade-fucktory">本站源码</a>
     </div>
-  </header>
-  <main>
-    <section class="hero">
-      <div class="wrap">
-        <div>
-          <h1>柠檬糖水烧心曲</h1>
-          <p class="intro">输入一句话，做成会脉冲、抖动或换色的透明 GIF。一行生成一张，下载后就能添加到微信表情。</p>
-          <a class="launch" href="apps/shaoxin-gif-generator/index.html">开始制作表情包 →</a>
-        </div>
-        <section class="demo" aria-labelledby="demo-title">
-          <h2 id="demo-title">渐变表情示例</h2>
-          <div class="stage">
-            <img id="sample-image" src="assets/gradient-static.png" width="240" height="240" alt="文字表情示例：蛮不讲理">
+  </aside>
+
+  <main id="main" class="main">
+    <header class="intro" id="about">
+      <h1>柠檬糖水<br>烧心曲</h1>
+      <p class="tagline">用心做点烧心的东西</p>
+      <p>进度条都走到 99% 了，它想了想，回来接你。<br>消息发出去还要撤回，需求昨天定了今天再定。<br>这些事一直发生，终于有一天，有人把它们做成了软件。</p>
+      <a class="button" href="#apps">浏览在线应用</a>
+    </header>
+
+    <section id="apps" class="section" aria-labelledby="apps-title">
+      <h2 id="apps-title">在线应用</h2>
+      <div class="app-grid">
+        <article class="card app-card">
+          <div class="preview gif-preview">
+            <img src="assets/gradient-static.png" width="240" height="240" alt="蓝紫粉金渐变文字示例：蛮不讲理">
           </div>
-          <div class="mode-buttons" role="group" aria-label="选择渐变示例">
-            <button type="button" data-mode="time" aria-pressed="false">时间渐变</button>
-            <button type="button" data-mode="static" aria-pressed="true">空间静态</button>
-            <button type="button" data-mode="flow" aria-pressed="false">空间动态</button>
+          <div class="card-content">
+            <h3>烧心闪烁表情包生成器</h3>
+            <p>打字嫌语气不够重，做成 GIF 再说一遍。</p>
+            <a class="button" href="apps/shaoxin-gif-generator/index.html">制作表情包</a>
           </div>
-          <div class="demo-bottom">
-            <p id="sample-description" aria-live="polite">蓝紫粉金从左到右固定铺满文字。</p>
-            <button type="button" class="play" id="play-sample" aria-pressed="false">播放 GIF</button>
+        </article>
+        <article class="card app-card">
+          <div class="preview tool-preview">
+            <img src="assets/progress-rollback.webp" width="480" height="272" alt="正在重新计算，进度 3%" loading="lazy">
           </div>
-        </section>
+          <div class="card-content">
+            <h3>进度条回退生成器</h3>
+            <p>从 99% 跑到 3%。还可以自定义它在哪儿停下来气你。</p>
+            <a class="button" href="apps/progress-rollback/index.html">编排进度条</a>
+          </div>
+        </article>
+        <article class="card app-card">
+          <div class="preview tool-preview">
+            <img src="assets/message-replay.webp" width="480" height="390" alt="就定这版，撤回后又说还是用第一版" loading="lazy">
+          </div>
+          <div class="card-content">
+            <h3>撤回消息短剧</h3>
+            <p>一句话发了又删。排好顺序，看它还能活几秒。</p>
+            <a class="button" href="apps/message-replay/index.html">编排消息</a>
+          </div>
+        </article>
+        <article class="card app-card">
+          <div class="preview tool-preview">
+            <img src="assets/request-diff.webp" width="640" height="420" alt="五点发布改为五点前改需求的对照卡" loading="lazy">
+          </div>
+          <div class="card-content">
+            <h3>需求变更对照卡</h3>
+            <p>五点还是五点，只有发版没了。留张卡，下次好找昨天。</p>
+            <a class="button" href="apps/request-diff/index.html">制作对照卡</a>
+          </div>
+        </article>
       </div>
     </section>
-    <section class="steps">
-      <div class="wrap">
-        <h2>制作方法</h2>
-        <ol>
-          <li><strong>输入文案</strong><p>每行写一个表情。长句会自动分行。</p></li>
-          <li><strong>选择动效和配色</strong><p>分别设置脉冲或抖动、纯色或渐变。</p></li>
-          <li><strong>下载并添加到微信</strong><p>点击生成的 GIF 下载，再通过微信添加到表情。</p></li>
-        </ol>
+
+    <img class="divider" src="assets/lllj/div-stk.webp" width="720" height="103" alt="" loading="lazy">
+
+    <section id="projects" class="section" aria-labelledby="projects-title">
+      <h2 id="projects-title">开源项目</h2>
+      <div class="project-grid">
+        <article class="card project-card">
+          <div class="preview skin-preview">
+            <img data-preview-theme="day" src="assets/lllj/band-day.webp" width="1280" height="720" alt="LLLJ DSH 皮肤的草地群像背景" loading="lazy">
+            <img data-preview-theme="night" src="assets/lllj/band-night.webp" width="1280" height="720" alt="LLLJ DSH 皮肤的乐队演出背景" loading="lazy">
+          </div>
+          <div class="card-content">
+            <h3>LLLJ DSH 皮肤</h3>
+            <p>给 DeepSeek Harness 换上昼夜背景、角色头像和任务完成卡。</p>
+            <div class="links">
+              <a class="button" href="projects/lllj-dsh-skin/index.html">项目详情</a>
+              <a data-repository href="https://gitee.com/kurumi0721114514/lllj-dsh_-skin">Gitee 源码</a>
+            </div>
+          </div>
+        </article>
+        <article class="card project-card">
+          <div class="card-content">
+            <h3>AlgoLens</h3>
+            <p>把算法一步步做了什么录下来，用单文件 HTML 回放。仓库名是 AL。</p>
+            <a data-repository href="https://gitee.com/kurumi0721114514/al">Gitee 源码</a>
+          </div>
+        </article>
+        <article class="card project-card">
+          <div class="card-content">
+            <h3>桌面宠物 · 小云雀来海</h3>
+            <p>用 PyQt6 做的桌面宠物，支持插件、动画和 AI 互动。仓库名是 hamidashi_creative。</p>
+            <a data-repository href="https://gitee.com/kurumi0721114514/hamidashi_creative">Gitee 源码</a>
+          </div>
+        </article>
+        <article class="card project-card">
+          <div class="card-content">
+            <h3>create_auto_educoder</h3>
+            <p>面向头歌编程实训的 Claude Code 与浏览器自动化项目。</p>
+            <a data-repository href="https://gitee.com/kurumi0721114514/create_auto_educoder">Gitee 源码</a>
+          </div>
+        </article>
+        <article class="card project-card">
+          <div class="card-content">
+            <h3>柠檬糖水烧心曲</h3>
+            <p>你现在打开的这个网站。在线小程序和站点代码都在这里。</p>
+            <a data-repository href="https://gitee.com/kurumi0721114514/lemonade-fucktory">Gitee 源码</a>
+          </div>
+        </article>
       </div>
     </section>
+
+    <section id="updates" class="section" aria-labelledby="updates-title">
+      <h2 id="updates-title">更新记录</h2>
+      <div class="update">
+        <time datetime="2026-12-03">2026-12-03</time>
+        <p>总站换上新版 LLLJ 背景，5 个仓库归位。进度条、撤回消息和改需求，三件事现在都能单独做了。</p>
+      </div>
+      <div class="update">
+        <time datetime="2026-12-02">2026-12-02</time>
+        <p><a href="apps/shaoxin-gif-generator/index.html">烧心闪烁表情包生成器</a>加入炫彩渐变预设，保留时间、空间静态与空间动态三种渐变。</p>
+      </div>
+    </section>
+
+    <footer class="footer">LLLJ 角色与 CG 素材 © ゆずソフト / YUZUSOFT</footer>
   </main>
-  <footer class="footer"><div class="wrap">文字和 GIF 都在浏览器里处理。</div></footer>
-  <script>
-    const image = document.getElementById('sample-image');
-    const description = document.getElementById('sample-description');
-    const play = document.getElementById('play-sample');
-    const buttons = document.querySelectorAll('[data-mode]');
-    const descriptions = {
-      time: '整组文字随帧从红色过渡到粉红。',
-      static: '蓝紫粉金从左到右固定铺满文字。',
-      flow: '蓝紫粉金色带随帧穿过文字。',
-    };
-    let mode = 'static';
-    let playing = false;
-
-    function renderSample() {
-      image.src = `assets/gradient-${mode}.${playing ? 'gif' : 'png'}`;
-      description.textContent = descriptions[mode];
-      play.setAttribute('aria-pressed', playing);
-      play.textContent = playing ? '停止播放' : '播放 GIF';
-    }
-
-    for (const button of buttons) {
-      button.addEventListener('click', () => {
-        mode = button.dataset.mode;
-        for (const item of buttons) item.setAttribute('aria-pressed', item === button);
-        renderSample();
-      });
-    }
-    play.addEventListener('click', () => {
-      playing = !playing;
-      renderSample();
-    });
-  </script>
 </body>
 </html>

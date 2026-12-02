@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>需求变更对照卡 · 柠檬糖水烧心曲</title>
+  <link rel="icon" href="../../assets/lllj/emblem.webp">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/tools.css">
+  <script src="../../assets/theme.js"></script>
+  <script defer src="../../assets/tool-export.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div id="scene" aria-hidden="true"></div>
+  <main class="app-shell">
+    <nav class="app-nav" aria-label="应用导航">
+      <a class="button secondary" href="../../index.html#apps">返回在线应用</a>
+      <button class="button secondary" type="button" data-theme-toggle hidden>切换到夜间</button>
+    </nav>
+    <article class="detail">
+      <h1>需求变更对照卡</h1>
+      <p>前一句「就按昨天的来」，后一句「昨天那版全删」。填完三栏，发张卡留个凭据。</p>
+      <div class="app-form change-grid">
+        <label>原要求 <textarea id="old-request" rows="3" maxlength="120">五点发布</textarea></label>
+        <label>新要求 <textarea id="new-request" rows="3" maxlength="120">五点前改完需求，再约个时间</textarea></label>
+        <label>影响 <textarea id="request-impact" rows="2" maxlength="120">五点还是五点，只有发版没了。</textarea></label>
+      </div>
+      <h2>预览与导出</h2>
+      <section class="app-preview" aria-label="对照卡预览">
+        <canvas width="640" height="420" aria-label="需求变更对照卡预览"></canvas>
+        <div class="app-actions">
+          <button class="button" type="button" id="download-png">下载 PNG</button>
+          <button class="button secondary" type="button" id="copy-markdown">复制 Markdown</button>
+        </div>
+        <p class="app-status" id="copy-status" role="status"></p>
+        <label for="markdown">Markdown 内容</label>
+        <textarea class="markdown-output" id="markdown" rows="5" readonly></textarea>
+      </section>
+    </article>
+  </main>
+</body>
+</html>
