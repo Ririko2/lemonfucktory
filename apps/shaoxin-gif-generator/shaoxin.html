@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>烧心闪烁表情包生成器（野生军团 1:1 复刻版）</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --card: #ffffff;
+      --text: #1f2329;
+      --muted: #646a73;
+      --border: #e5e6eb;
+      --accent: #f01818;
+      --accent-hover: #d10f0f;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC",
+                   "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .header h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+    .header p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+      margin-bottom: 18px;
+    }
+    .row {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .row:last-child { margin-bottom: 0; }
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    label.inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+    }
+    textarea {
+      width: 100%;
+      min-height: 92px;
+      padding: 12px 14px;
+      font-size: 16px;
+      line-height: 1.5;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      resize: vertical;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    textarea:focus { border-color: var(--accent); }
+    select, input[type="number"], input[type="range"] {
+      font-family: inherit;
+      font-size: 13px;
+    }
+    select, input[type="number"] {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+    }
+    input[type="color"] {
+      width: 38px;
+      height: 30px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px;
+      background: #fff;
+      cursor: pointer;
+    }
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin: 14px 0 16px;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    button {
+      border: none;
+      border-radius: 9px;
+      padding: 10px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s, background 0.15s, opacity 0.15s;
+    }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-secondary {
+      background: #eef0f4;
+      color: var(--text);
+      font-size: 13px;
+      padding: 8px 14px;
+    }
+    .btn-secondary:hover:not(:disabled) { background: #e2e5ec; }
+    .status {
+      font-size: 13px;
+      color: var(--muted);
+      margin-left: auto;
+    }
+    .bg-switcher {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .bg-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid #ccc;
+      cursor: pointer;
+    }
+    .bg-dot.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(240,24,24,0.2); }
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 14px;
+    }
+    .gif-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #fff;
+    }
+    .gif-stage {
+      width: 184px;
+      height: 184px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: box-shadow 0.15s;
+    }
+    .gif-stage:hover {
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+    .gif-stage img {
+      max-width: 100%;
+      max-height: 100%;
+      image-rendering: auto;
+      display: block;
+    }
+    .gif-stage .dl-badge {
+      position: absolute;
+      bottom: 6px;
+      right: 6px;
+      background: rgba(0, 0, 0, 0.62);
+      color: #fff;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+    .gif-meta {
+      margin-top: 8px;
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      gap: 6px;
+    }
+    .gif-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .bg-light .gif-stage { background: #ebebeb; }
+    .bg-dark .gif-stage { background: #191919; }
+    .bg-green .gif-stage { background: #00b478; }
+    .bg-checker .gif-stage {
+      background-image:
+        linear-gradient(45deg, #dcdcdc 25%, transparent 25%),
+        linear-gradient(-45deg, #dcdcdc 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #dcdcdc 75%),
+        linear-gradient(-45deg, transparent 75%, #dcdcdc 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+      background-color: #ffffff;
+    }
+    .tips {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.65;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>烧心闪烁表情包生成器</h1>
+      <p>纯本地离线运行 · 透明背景 240×240 GIF · 点击生成的动图即可直接下载导入微信</p>
+    </div>
+
+    <div class="panel">
+      <label class="field" style="width:100%;">
+        <span>输入文案（每行生成一个表情；同一表情内可用 <code>\n</code> 手动换行，超过 4 字自动均衡换行）</span>
+        <textarea id="textInput" placeholder="例如：&#10;蛮不讲理&#10;匪夷所思&#10;胡搅蛮缠&#10;真是离谱到家了">蛮不讲理
+匪夷所思
+胡搅蛮缠
+你礼貌吗</textarea>
+      </label>
+
+      <div class="controls-grid">
+        <label class="field">
+          <span>闪烁模式</span>
+          <select id="modeSelect">
+            <option value="classic" selected>原版 1:1 脉冲（野生军团）</option>
+            <option value="flash">红橙爆闪加强版</option>
+            <option value="shake">疯癫高频抖动版</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>闪烁间隔（<span id="intervalVal">50</span> ms）</span>
+          <input id="intervalRange" type="range" min="30" max="120" step="10" value="50" />
+        </label>
+
+        <label class="field">
+          <span>脉冲幅度（<span id="pulseVal">1.05</span>x）</span>
+          <input id="pulseRange" type="range" min="1.02" max="1.12" step="0.01" value="1.05" />
+        </label>
+
+        <label class="field">
+          <span>主色 / 白描边</span>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input id="fillColor" type="color" value="#ff0000" title="文字主色" />
+            <input id="outlineColor" type="color" value="#ffffff" title="外描边色" />
+            <label class="inline" style="margin-left:4px;">
+              <input id="tightCheck" type="checkbox" /> 裁剪留白
+            </label>
+          </div>
+        </label>
+      </div>
+
+      <div class="actions">
+        <button id="genBtn" class="btn-primary" type="button">生成烧心 GIF</button>
+        <button id="dlAllBtn" class="btn-secondary" type="button" disabled>全部逐个下载</button>
+        <button id="clearBtn" class="btn-secondary" type="button">清空结果</button>
+        <span id="statusText" class="status">准备就绪（纯离线，无需联网）</span>
+      </div>
+      <div class="tips">
+        微信导入方法：点击下方动图下载 <code>.gif</code> → 拖入微信「文件传输助手」发送 → 右键点击该动图选择「添加到表情」。
+      </div>
+    </div>
+
+    <div class="panel bg-light" id="resultPanel">
+      <div class="bg-switcher">
+        <span>预览背景：</span>
+        <span class="bg-dot active" data-bg="bg-light" style="background:#ebebeb;" title="微信浅色模式"></span>
+        <span class="bg-dot" data-bg="bg-dark" style="background:#191919;" title="微信深色模式"></span>
+        <span class="bg-dot" data-bg="bg-green" style="background:#00b478;" title="纯绿抠图检查"></span>
+        <span class="bg-dot" data-bg="bg-checker" style="background:repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 50% / 10px 10px;" title="透明棋盘格"></span>
+        <span style="margin-left:auto; font-size:12px;">直接点击任意动图即可下载</span>
+      </div>
+      <div id="gallery" class="gallery"></div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    // =========================================================================
+    // 1. 内置零依赖 GIF89a 编码器（支持透明背景 + disposal=2 无残影 + 无限循环）
+    // =========================================================================
+    function encodeGIF89a(width, height, framesIndexed, delayMs, globalPalette) {
+      // globalPalette: Uint8Array(768), index 0 = transparent
+      const out = [];
+      const pushByte = (b) => out.push(b & 0xff);
+      const pushWord = (w) => { out.push(w & 0xff, (w >> 8) & 0xff); };
+      const pushStr = (s) => { for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i)); };
+
+      // Header: GIF89a
+      pushStr("GIF89a");
+
+      // Logical Screen Descriptor
+      pushWord(width);
+      pushWord(height);
+      pushByte(0xf7); // GCT flag=1, color res=7 (8-bit), sort=0, GCT size=7 (256 colors)
+      pushByte(0);    // Background color index = 0 (transparent)
+      pushByte(0);    // Pixel aspect ratio
+
+      // Global Color Table (256 * 3 bytes)
+      for (let i = 0; i < 768; i++) pushByte(globalPalette[i] || 0);
+
+      // Netscape 2.0 Application Extension (infinite loop)
+      pushByte(0x21);
+      pushByte(0xff);
+      pushByte(11);
+      pushStr("NETSCAPE2.0");
+      pushByte(3);
+      pushByte(1);
+      pushWord(0); // loop forever
+      pushByte(0);
+
+      const delayCs = Math.max(2, Math.round(delayMs / 10)); // GIF delay unit = 10ms
+
+      for (let f = 0; f < framesIndexed.length; f++) {
+        const pixels = framesIndexed[f];
+
+        // Graphic Control Extension
+        pushByte(0x21);
+        pushByte(0xf9);
+        pushByte(4);
+        // packed: disposal=2 (restore to background/transparent) -> 0b000_010_0_1 = 0x09
+        pushByte(0x09);
+        pushWord(delayCs);
+        pushByte(0); // transparent color index = 0
+        pushByte(0);
+
+        // Image Descriptor
+        pushByte(0x2c);
+        pushWord(0);
+        pushWord(0);
+        pushWord(width);
+        pushWord(height);
+        pushByte(0x00); // no local color table, not interlaced
+
+        // LZW Image Data (minCodeSize = 8)
+        const minCodeSize = 8;
+        pushByte(minCodeSize);
+        const lzwBytes = lzwEncode(pixels, minCodeSize);
+        let offset = 0;
+        while (offset < lzwBytes.length) {
+          const chunk = Math.min(255, lzwBytes.length - offset);
+          pushByte(chunk);
+          for (let i = 0; i < chunk; i++) pushByte(lzwBytes[offset + i]);
+          offset += chunk;
+        }
+        pushByte(0); // Block terminator
+      }
+
+      // Trailer
+      pushByte(0x3b);
+      return new Uint8Array(out);
+    }
+
+    function lzwEncode(pixels, minCodeSize) {
+      const clearCode = 1 << minCodeSize; // 256
+      const eoiCode = clearCode + 1;      // 257
+      const bytes = [];
+      let bitBuf = 0;
+      let bitCount = 0;
+
+      function emit(code, size) {
+        bitBuf |= (code << bitCount);
+        bitCount += size;
+        while (bitCount >= 8) {
+          bytes.push(bitBuf & 0xff);
+          bitBuf >>>= 8;
+          bitCount -= 8;
+        }
+      }
+
+      let codeSize = minCodeSize + 1; // 9
+      let nextCode = eoiCode + 1;     // 258
+      let dict = new Map();
+
+      emit(clearCode, codeSize);
+      if (pixels.length === 0) {
+        emit(eoiCode, codeSize);
+        if (bitCount > 0) bytes.push(bitBuf & 0xff);
+        return bytes;
+      }
+
+      let prefix = pixels[0];
+      for (let i = 1; i < pixels.length; i++) {
+        const k = pixels[i];
+        const key = (prefix << 8) | k;
+        const found = dict.get(key);
+        if (found !== undefined) {
+          prefix = found;
+        } else {
+          emit(prefix, codeSize);
+          if (nextCode < 4096) {
+            dict.set(key, nextCode);
+            if (nextCode === (1 << codeSize) && codeSize < 12) {
+              codeSize++;
+            }
+            nextCode++;
+          } else {
+            emit(clearCode, codeSize);
+            dict.clear();
+            codeSize = minCodeSize + 1;
+            nextCode = eoiCode + 1;
+          }
+          prefix = k;
+        }
+      }
+
+      emit(prefix, codeSize);
+      emit(eoiCode, codeSize);
+      if (bitCount > 0) bytes.push(bitBuf & 0xff);
+      return bytes;
+    }
+
+    // =========================================================================
+    // 2. 色彩量化（所有帧共享 255 色调色板 + index 0 透明，边缘干净无抖动噪点）
+    // =========================================================================
+    function quantizeFrames(rgbaImageDataList, outlineRgb, alphaThreshold = 115) {
+      // 将半透明外沿与描边色预混并统计精确颜色直方图（5-bit 量化桶用于中位切分）
+      const colorCounts = new Map();
+      const processedFrames = [];
+
+      for (const imgData of rgbaImageDataList) {
+        const d = imgData.data;
+        const n = d.length >>> 2;
+        const blended = new Uint8Array(n * 3);
+        const opaque = new Uint8Array(n);
+
+        for (let i = 0; i < n; i++) {
+          const p = i << 2;
+          const a = d[p + 3];
+          if (a >= alphaThreshold) {
+            opaque[i] = 1;
+            const af = a / 255;
+            const inv = 1 - af;
+            const r = Math.min(255, Math.round(d[p] * af + outlineRgb[0] * inv));
+            const g = Math.min(255, Math.round(d[p + 1] * af + outlineRgb[1] * inv));
+            const b = Math.min(255, Math.round(d[p + 2] * af + outlineRgb[2] * inv));
+            const o = i * 3;
+            blended[o] = r;
+            blended[o + 1] = g;
+            blended[o + 2] = b;
+            const key = (r << 16) | (g << 8) | b;
+            colorCounts.set(key, (colorCounts.get(key) || 0) + 1);
+          }
+        }
+        processedFrames.push({ blended, opaque, n });
+      }
+
+      // 构建最多 255 个实体色（如独立颜色 <= 255 直接无损保留）
+      const uniqueColors = [];
+      for (const [key, count] of colorCounts.entries()) {
+        uniqueColors.push({
+          r: (key >> 16) & 255,
+          g: (key >> 8) & 255,
+          b: key & 255,
+          count,
+        });
+      }
+
+      let paletteColors;
+      if (uniqueColors.length <= 255) {
+        paletteColors = uniqueColors;
+      } else {
+        paletteColors = medianCut(uniqueColors, 255);
+      }
+
+      const globalPalette = new Uint8Array(768);
+      // index 0 留作透明
+      for (let i = 0; i < paletteColors.length; i++) {
+        const base = (i + 1) * 3;
+        globalPalette[base] = paletteColors[i].r;
+        globalPalette[base + 1] = paletteColors[i].g;
+        globalPalette[base + 2] = paletteColors[i].b;
+      }
+
+      // 映射到调色板索引（带缓存，极快）
+      const nearestCache = new Map();
+      const mapColor = (r, g, b) => {
+        const key = (r << 16) | (g << 8) | b;
+        const cached = nearestCache.get(key);
+        if (cached !== undefined) return cached;
+        let bestIdx = 1;
+        let bestDist = Infinity;
+        for (let i = 0; i < paletteColors.length; i++) {
+          const c = paletteColors[i];
+          const dr = r - c.r;
+          const dg = g - c.g;
+          const db = b - c.b;
+          const dist = dr * dr + dg * dg + db * db;
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestIdx = i + 1;
+            if (dist === 0) break;
+          }
+        }
+        nearestCache.set(key, bestIdx);
+        return bestIdx;
+      };
+
+      const framesIndexed = processedFrames.map(({ blended, opaque, n }) => {
+        const idxArr = new Uint8Array(n);
+        for (let i = 0; i < n; i++) {
+          if (opaque[i]) {
+            const o = i * 3;
+            idxArr[i] = mapColor(blended[o], blended[o + 1], blended[o + 2]);
+          } else {
+            idxArr[i] = 0;
+          }
+        }
+        return idxArr;
+      });
+
+      return { framesIndexed, globalPalette };
+    }
+
+    function medianCut(colors, maxColors) {
+      const boxes = [colors];
+      while (boxes.length < maxColors) {
+        let splitIdx = -1;
+        let maxRange = -1;
+        let splitAxis = "r";
+        for (let i = 0; i < boxes.length; i++) {
+          const box = boxes[i];
+          if (box.length <= 1) continue;
+          let rMin = 255, rMax = 0, gMin = 255, gMax = 0, bMin = 255, bMax = 0;
+          for (const c of box) {
+            if (c.r < rMin) rMin = c.r; if (c.r > rMax) rMax = c.r;
+            if (c.g < gMin) gMin = c.g; if (c.g > gMax) gMax = c.g;
+            if (c.b < bMin) bMin = c.b; if (c.b > bMax) bMax = c.b;
+          }
+          const rr = rMax - rMin, gr = gMax - gMin, br = bMax - bMin;
+          const m = Math.max(rr, gr, br);
+          if (m > maxRange) {
+            maxRange = m;
+            splitIdx = i;
+            splitAxis = (m === rr) ? "r" : (m === gr ? "g" : "b");
+          }
+        }
+        if (splitIdx === -1 || maxRange === 0) break;
+        const box = boxes.splice(splitIdx, 1)[0];
+        box.sort((a, b) => a[splitAxis] - b[splitAxis]);
+        let total = 0;
+        for (const c of box) total += c.count;
+        let acc = 0, mid = 1;
+        for (let i = 0; i < box.length - 1; i++) {
+          acc += box[i].count;
+          if (acc >= total / 2) { mid = i + 1; break; }
+        }
+        boxes.push(box.slice(0, mid), box.slice(mid));
+      }
+      return boxes.map((box) => {
+        let rs = 0, gs = 0, bs = 0, tot = 0;
+        for (const c of box) {
+          rs += c.r * c.count;
+          gs += c.g * c.count;
+          bs += c.b * c.count;
+          tot += c.count;
+        }
+        return {
+          r: Math.round(rs / tot),
+          g: Math.round(gs / tot),
+          b: Math.round(bs / tot),
+        };
+      });
+    }
+
+    // =========================================================================
+    // 3. 文字排版与 1:1「野生军团」三层超采样渲染引擎
+    // =========================================================================
+    const FONT_FAMILY = '"Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", "Heiti SC", "WenQuanYi Zen Hei", sans-serif';
+
+    function hexToRgb(hex) {
+      const s = hex.replace("#", "").trim();
+      return [
+        parseInt(s.slice(0, 2), 16),
+        parseInt(s.slice(2, 4), 16),
+        parseInt(s.slice(4, 6), 16),
+      ];
+    }
+
+    function autoWrapText(raw, maxCols = 4) {
+      const s = raw.replace(/\\n/g, "\n").trim();
+      if (s.includes("\n")) {
+        return s.split("\n").map((x) => x.trim()).filter(Boolean);
+      }
+      const chars = Array.from(s);
+      if (chars.length <= maxCols) return [s];
+      const n = chars.length;
+      if (n <= 8) {
+        const mid = Math.ceil(n / 2);
+        return [chars.slice(0, mid).join(""), chars.slice(mid).join("")];
+      }
+      const rows = Math.ceil(n / (n <= 12 ? 3 : Math.ceil(n / 5)));
+      const perLine = Math.ceil(n / rows);
+      const out = [];
+      for (let i = 0; i < n; i += perLine) out.push(chars.slice(i, i + perLine).join(""));
+      return out;
+    }
+
+    function measureLineWidth(ctx, line, fontSize, letterSpacingRatio) {
+      const chars = Array.from(line);
+      if (chars.length === 0) return 0;
+      const gap = fontSize * letterSpacingRatio;
+      let total = 0;
+      for (let i = 0; i < chars.length; i++) {
+        total += ctx.measureText(chars[i]).width;
+        if (i < chars.length - 1) total += gap;
+      }
+      return total;
+    }
+
+    function fitFontSize(ctx, lines, targetW, targetH, letterSpacingRatio, canvasSize) {
+      const maxLen = Math.max(...lines.map((l) => Array.from(l).length));
+      let hi = targetH;
+      if (lines.length === 1 && maxLen === 1) hi = Math.floor(canvasSize * 0.44);
+      else if (lines.length === 1 && maxLen === 2) hi = Math.floor(canvasSize * 0.34);
+      else if (lines.length === 2) hi = Math.floor(canvasSize * 0.25);
+      else if (lines.length >= 3) hi = Math.floor(canvasSize * 0.19);
+
+      let lo = 12, best = lo;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        ctx.font = `700 ${mid}px ${FONT_FAMILY}`;
+        let maxW = 0;
+        for (const l of lines) maxW = Math.max(maxW, measureLineWidth(ctx, l, mid, letterSpacingRatio));
+        const totalH = lines.length * mid + (lines.length - 1) * mid * 0.16;
+        if (maxW <= targetW && totalH <= targetH) {
+          best = mid;
+          lo = mid + 1;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      return best;
+    }
+
+    function drawCharsPass(ctx, lines, fontSize, centerX, centerY, letterSpacingRatio, drawFn) {
+      ctx.font = `700 ${fontSize}px ${FONT_FAMILY}`;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      const lineStep = fontSize * 1.16;
+      const totalH = (lines.length - 1) * lineStep;
+      const startY = centerY - totalH / 2;
+      const gap = fontSize * letterSpacingRatio;
+
+      for (let li = 0; li < lines.length; li++) {
+        const line = lines[li];
+        const chars = Array.from(line);
+        const lw = measureLineWidth(ctx, line, fontSize, letterSpacingRatio);
+        let x = centerX - lw / 2;
+        const y = startY + li * lineStep;
+        for (let ci = 0; ci < chars.length; ci++) {
+          drawFn(chars[ci], x, y);
+          x += ctx.measureText(chars[ci]).width + gap;
+        }
+      }
+    }
+
+    function renderFrameCanvas(opts) {
+      const {
+        lines, baseFontSize, size, fillHex, outlineHex,
+        scale, boldSwell, jitterX, jitterY,
+        outlinePx, shadowDx, shadowDy, letterSpacingRatio, ss = 3,
+      } = opts;
+
+      const W = size * ss;
+      const H = size * ss;
+      const hiCanvas = document.createElement("canvas");
+      hiCanvas.width = W;
+      hiCanvas.height = H;
+      const ctx = hiCanvas.getContext("2d");
+
+      const fs = baseFontSize * scale * ss;
+      const cx = W / 2 + jitterX * ss;
+      const cy = H / 2 + jitterY * ss;
+      const sDx = shadowDx * ss;
+      const sDy = shadowDy * ss;
+      const swellW = boldSwell * 2 * ss;
+      const whiteW = (outlinePx + boldSwell) * 2 * ss;
+
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+
+      // 1) 最外层纯白实心描边（同时包裹主字与投影区域）
+      ctx.strokeStyle = outlineHex;
+      ctx.fillStyle = outlineHex;
+      ctx.lineWidth = whiteW;
+      drawCharsPass(ctx, lines, fs, cx, cy, letterSpacingRatio, (ch, x, y) => {
+        ctx.strokeText(ch, x, y);
+        ctx.fillText(ch, x, y);
+        ctx.strokeText(ch, x + sDx, y + sDy);
+        ctx.fillText(ch, x + sDx, y + sDy);
+      });
+
+      // 2) 中层：右下极细半透明暗黑投影（原版压边立体质感）
+      ctx.save();
+      ctx.fillStyle = "rgba(20, 0, 0, 0.62)";
+      ctx.strokeStyle = "rgba(20, 0, 0, 0.62)";
+      ctx.lineWidth = swellW;
+      ctx.filter = `blur(${(0.28 * ss).toFixed(2)}px)`;
+      drawCharsPass(ctx, lines, fs, cx + sDx, cy + sDy, letterSpacingRatio, (ch, x, y) => {
+        if (swellW > 0.1) ctx.strokeText(ch, x, y);
+        ctx.fillText(ch, x, y);
+      });
+      ctx.restore();
+
+      // 3) 顶层：高饱和鲜红主字
+      ctx.fillStyle = fillHex;
+      ctx.strokeStyle = fillHex;
+      ctx.lineWidth = swellW;
+      drawCharsPass(ctx, lines, fs, cx, cy, letterSpacingRatio, (ch, x, y) => {
+        if (swellW > 0.1) ctx.strokeText(ch, x, y);
+        ctx.fillText(ch, x, y);
+      });
+
+      // 下采样至目标尺寸（保持边缘清晰平滑）
+      const outCanvas = document.createElement("canvas");
+      outCanvas.width = size;
+      outCanvas.height = size;
+      const octx = outCanvas.getContext("2d");
+      octx.imageSmoothingEnabled = true;
+      octx.imageSmoothingQuality = "high";
+      octx.drawImage(hiCanvas, 0, 0, size, size);
+      return outCanvas;
+    }
+
+    function generateOneGif(text, cfg) {
+      const size = 240;
+      const lines = autoWrapText(text, 4);
+      const letterSpacingRatio = 0.045;
+
+      const probe = document.createElement("canvas").getContext("2d");
+      const baseFontSize = fitFontSize(
+        probe, lines, Math.floor(size * 0.88), Math.floor(size * 0.78), letterSpacingRatio, size
+      );
+
+      const fillRgb = hexToRgb(cfg.fillHex);
+      const outlineRgb = hexToRgb(cfg.outlineHex);
+      const brightHex = fillRgb[0] > 180 ? "#ff4400" : "#ffe600";
+
+      let specs;
+      if (cfg.mode === "classic") {
+        specs = [
+          { scale: 1.0, swell: 0.0, jx: 0, jy: 0, fill: cfg.fillHex },
+          { scale: cfg.pulse, swell: 0.45, jx: 0, jy: 0, fill: cfg.fillHex },
+        ];
+      } else if (cfg.mode === "flash") {
+        specs = [
+          { scale: 1.0, swell: 0.0, jx: 0, jy: 0, fill: cfg.fillHex },
+          { scale: cfg.pulse + 0.015, swell: 0.55, jx: 0, jy: 0, fill: brightHex },
+        ];
+      } else {
+        const j = 2.2;
+        specs = [
+          { scale: 1.0, swell: 0.0, jx: -j, jy: -j * 0.5, fill: cfg.fillHex },
+          { scale: cfg.pulse + 0.01, swell: 0.45, jx: j, jy: j * 0.5, fill: cfg.fillHex },
+          { scale: 1.0, swell: 0.0, jx: j * 0.8, jy: -j * 0.6, fill: cfg.fillHex },
+          { scale: cfg.pulse + 0.01, swell: 0.45, jx: -j * 0.8, jy: j * 0.6, fill: cfg.fillHex },
+        ];
+      }
+
+      const canvases = specs.map((sp) =>
+        renderFrameCanvas({
+          lines,
+          baseFontSize,
+          size,
+          fillHex: sp.fill,
+          outlineHex: cfg.outlineHex,
+          scale: sp.scale,
+          boldSwell: sp.swell,
+          jitterX: sp.jx,
+          jitterY: sp.jy,
+          outlinePx: 2.5,
+          shadowDx: 1.0,
+          shadowDy: 1.15,
+          letterSpacingRatio,
+        })
+      );
+
+      let outW = size, outH = size, cropY0 = 0;
+      if (cfg.tight) {
+        let minY = size, maxY = 0;
+        for (const cv of canvases) {
+          const d = cv.getContext("2d").getImageData(0, 0, size, size).data;
+          for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) {
+              if (d[(y * size + x) * 4 + 3] >= 32) {
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+                break;
+              }
+            }
+          }
+        }
+        if (maxY >= minY) {
+          const pad = 12;
+          cropY0 = Math.max(0, minY - pad);
+          const cropY1 = Math.min(size, maxY + pad + 1);
+          outH = cropY1 - cropY0;
+        }
+      }
+
+      const imageDatas = canvases.map((cv) =>
+        cv.getContext("2d").getImageData(0, cropY0, outW, outH)
+      );
+      const { framesIndexed, globalPalette } = quantizeFrames(imageDatas, outlineRgb, 115);
+      const gifBytes = encodeGIF89a(outW, outH, framesIndexed, cfg.intervalMs, globalPalette);
+      const blob = new Blob([gifBytes], { type: "image/gif" });
+      return { blob, sizeKB: (gifBytes.length / 1024).toFixed(1), width: outW, height: outH };
+    }
+
+    function safeFilename(text) {
+      return text.replace(/\\n/g, "_").replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 40) || "shaoxin";
+    }
+
+    function triggerDownload(url, filename) {
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    // =========================================================================
+    // 4. 页面交互绑定
+    // =========================================================================
+    const textInput = document.getElementById("textInput");
+    const modeSelect = document.getElementById("modeSelect");
+    const intervalRange = document.getElementById("intervalRange");
+    const intervalVal = document.getElementById("intervalVal");
+    const pulseRange = document.getElementById("pulseRange");
+    const pulseVal = document.getElementById("pulseVal");
+    const fillColor = document.getElementById("fillColor");
+    const outlineColor = document.getElementById("outlineColor");
+    const tightCheck = document.getElementById("tightCheck");
+    const genBtn = document.getElementById("genBtn");
+    const dlAllBtn = document.getElementById("dlAllBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const statusText = document.getElementById("statusText");
+    const gallery = document.getElementById("gallery");
+    const resultPanel = document.getElementById("resultPanel");
+
+    let generatedItems = [];
+
+    intervalRange.addEventListener("input", () => { intervalVal.textContent = intervalRange.value; });
+    pulseRange.addEventListener("input", () => { pulseVal.textContent = Number(pulseRange.value).toFixed(2); });
+
+    document.querySelectorAll(".bg-dot").forEach((dot) => {
+      dot.addEventListener("click", () => {
+        document.querySelectorAll(".bg-dot").forEach((d) => d.classList.remove("active"));
+        dot.classList.add("active");
+        resultPanel.className = "panel " + dot.dataset.bg;
+      });
+    });
+
+    function clearGallery() {
+      for (const item of generatedItems) URL.revokeObjectURL(item.url);
+      generatedItems = [];
+      gallery.innerHTML = "";
+      dlAllBtn.disabled = true;
+    }
+
+    clearBtn.addEventListener("click", () => {
+      clearGallery();
+      statusText.textContent = "已清空";
+    });
+
+    dlAllBtn.addEventListener("click", () => {
+      generatedItems.forEach((item, idx) => {
+        setTimeout(() => triggerDownload(item.url, item.filename), idx * 180);
+      });
+    });
+
+    function runGenerate() {
+      const rawLines = textInput.value
+        .split(/\r?\n/)
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0);
+
+      if (rawLines.length === 0) {
+        statusText.textContent = "请先输入至少一行文字";
+        return;
+      }
+
+      genBtn.disabled = true;
+      clearGallery();
+      statusText.textContent = `正在生成 ${rawLines.length} 个 GIF...`;
+
+      const cfg = {
+        mode: modeSelect.value,
+        intervalMs: Number(intervalRange.value),
+        pulse: Number(pulseRange.value),
+        fillHex: fillColor.value,
+        outlineHex: outlineColor.value,
+        tight: tightCheck.checked,
+      };
+
+      // 异步分帧渲染，避免大量文字时卡住界面
+      setTimeout(() => {
+        try {
+          const t0 = performance.now();
+          for (const line of rawLines) {
+            const { blob, sizeKB } = generateOneGif(line, cfg);
+            const url = URL.createObjectURL(blob);
+            const suffix = cfg.mode === "classic" ? "" : `_${cfg.mode}`;
+            const filename = `${safeFilename(line)}${suffix}.gif`;
+            generatedItems.push({ url, filename });
+
+            const card = document.createElement("div");
+            card.className = "gif-card";
+
+            const stage = document.createElement("div");
+            stage.className = "gif-stage";
+            stage.title = `点击下载 ${filename}`;
+            stage.addEventListener("click", () => triggerDownload(url, filename));
+
+            const img = document.createElement("img");
+            img.src = url;
+            img.alt = line;
+            stage.appendChild(img);
+
+            const badge = document.createElement("span");
+            badge.className = "dl-badge";
+            badge.textContent = "点击下载";
+            stage.appendChild(badge);
+
+            const meta = document.createElement("div");
+            meta.className = "gif-meta";
+            const nameSpan = document.createElement("span");
+            nameSpan.className = "gif-name";
+            nameSpan.textContent = line;
+            const sizeSpan = document.createElement("span");
+            sizeSpan.textContent = `${sizeKB} KB`;
+            meta.appendChild(nameSpan);
+            meta.appendChild(sizeSpan);
+
+            card.appendChild(stage);
+            card.appendChild(meta);
+            gallery.appendChild(card);
+          }
+          const ms = Math.round(performance.now() - t0);
+          statusText.textContent = `已生成 ${rawLines.length} 个 GIF（耗时 ${ms} ms），点击动图即可下载`;
+          dlAllBtn.disabled = generatedItems.length === 0;
+        } catch (err) {
+          console.error(err);
+          statusText.textContent = "生成失败：" + (err && err.message ? err.message : String(err));
+        } finally {
+          genBtn.disabled = false;
+        }
+      }, 20);
+    }
+
+    genBtn.addEventListener("click", runGenerate);
+
+    // 页面打开时自动生成默认示例，方便直观预览
+    window.addEventListener("DOMContentLoaded", runGenerate);
+  })();
+  </script>
+</body>
+</html>
