@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>开会时间交集 · 柠檬糖水烧心曲</title>
+  <link rel="icon" href="../../assets/lllj/emblem.webp">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/tools.css">
+  <script src="../../assets/theme.js"></script>
+  <script defer src="../../assets/tool-export.js"></script>
+  <script defer src="../../assets/report-tool.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div id="scene" aria-hidden="true"></div>
+  <main class="app-shell">
+    <nav class="app-nav" aria-label="应用导航">
+      <a class="button secondary" href="../../index.html#apps">返回在线应用</a>
+      <button class="button secondary" type="button" data-theme-toggle hidden>切换到夜间</button>
+    </nav>
+    <article class="detail">
+      <h1>开会时间交集</h1>
+      <p>每个人都有空。把时间放在一起，发现大家只是各有各的空。</p>
+      <form id="report-form" class="app-form">
+        <fieldset class="report-fields" disabled>
+          <label for="availability">每个人的可用时段</label>
+          <p class="hint" id="availability-hint">使用同一天、同一时区的 24 小时制。每行填「姓名 | 09:00-11:30, 14:00-16:00」。</p>
+          <textarea id="availability" rows="6" maxlength="40000" aria-describedby="availability-hint" required>甲 | 09:00-11:00, 13:00-14:00
+乙 | 09:30-10:30, 13:15-14:00
+丙 | 09:45-11:00</textarea>
+          <label for="minutes">会议时长（分钟）</label>
+          <input type="number" id="minutes" min="1" max="1440" step="1" value="30" required>
+          <div class="app-actions">
+            <button class="button" type="submit">生成结果</button>
+          </div>
+        </fieldset>
+      </form>
+      <h2><label for="result">共同空档</label></h2>
+      <section class="app-preview" aria-label="共同空档">
+        <textarea class="markdown-output report-output" id="result" rows="8" readonly></textarea>
+        <div class="app-actions">
+          <button class="button secondary" type="button" id="copy-result" disabled>复制结果</button>
+          <button class="button secondary" type="button" id="download-result" disabled>下载 TXT</button>
+        </div>
+        <p class="app-status" id="result-status" role="status">正在加载工具…</p>
+      </section>
+    </article>
+  </main>
+</body>
+</html>

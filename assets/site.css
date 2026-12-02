@@ -169,6 +169,17 @@ a { color: var(--accent); text-underline-offset: .2em; }
 .app-card .preview, .project-card .preview { height: 152px; min-height: 0; }
 .tool-preview { background: #252235; }
 .tool-preview img { display: block; width: 100%; height: 152px; object-fit: contain; }
+.report-preview { padding: 12px; background: var(--preview); text-align: center; }
+.report-preview div {
+  display: grid;
+  gap: 6px;
+  padding: 12px 15px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.report-preview strong { color: var(--accent); font-size: clamp(1.05rem, 2vw, 1.4rem); }
+.report-preview span { color: var(--muted); font-size: .88rem; }
 .preview { display: grid; min-height: 156px; place-items: center; overflow: hidden; }
 .gif-preview { background: var(--preview); }
 .gif-preview img { width: min(100%, 160px); height: auto; }

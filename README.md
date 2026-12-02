@@ -9,6 +9,10 @@
 - [进度条回退生成器](apps/progress-rollback/index.html)编排阶段、进度和停留时间，导出 GIF 或单帧 PNG。
 - [撤回消息短剧](apps/message-replay/index.html)编排发送和撤回事件，导出 GIF。
 - [需求变更对照卡](apps/request-diff/index.html)填写原要求、新要求与影响，导出 PNG 或复制 Markdown。
+- [接龙名单核对](apps/roster-check/index.html)查找漏报、重复和名单外的接龙。
+- [打断时间账单](apps/interruption-bill/index.html)汇总每次打断的耗时和预估恢复时间。
+- [开会时间交集](apps/meeting-overlap/index.html)找出同一天内所有参与者共有的空档。
+- [终版文件批量改名](apps/batch-rename/index.html)预览顺序编号，把改名的副本打包下载。
 
 每行输入一个表情的文案。用 `\n` 手动换行，也可以让工具自动换行。分别选择闪烁模式和配色。
 

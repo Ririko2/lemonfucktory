@@ -66,3 +66,26 @@
   .change-grid { grid-template-columns: 1fr; }
   .app-preview { padding: 10px; }
 }
+
+.report-fields {
+  min-inline-size: 0;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.report-fields label:not(:first-child) { margin-top: 4px; }
+.report-fields input {
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--preview);
+  color: var(--ink);
+  font: inherit;
+}
+.report-fields input[type="number"] { width: 9rem; }
+.report-fields input[type="file"] { width: 100%; }
+.report-output { margin-bottom: 8px; }
