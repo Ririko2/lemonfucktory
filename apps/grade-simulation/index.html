@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>成绩变动模拟 · 柠檬糖水烧心曲</title>
+  <link rel="icon" href="../../assets/lllj/emblem.webp">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/tools.css">
+  <script src="../../assets/theme.js"></script>
+  <script defer src="../../assets/tool-export.js"></script>
+  <script defer src="../../assets/report-tool.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div id="scene" aria-hidden="true"></div>
+  <main class="app-shell">
+    <nav class="app-nav" aria-label="应用导航">
+      <a class="button secondary" href="../../index.html#apps">返回在线应用</a>
+      <button class="button secondary" type="button" data-theme-toggle hidden>切换到夜间</button>
+    </nav>
+    <article class="detail">
+      <h1>成绩变动模拟</h1>
+      <p>「就差一分」可以先带上课程学分和权重再说。改几门课的分数，看看总绩点动多少。</p>
+      <p>沿用桌面宠物成绩插件的四分制：单科按 max(0, 4 − 3 × (100 − 分数)² / 1600) 保留三位小数，总绩点按学分 × 权重加权。学校采用其他换算规则时，应以学校规则为准。</p>
+      <form id="report-form" class="app-form">
+        <fieldset class="report-fields" disabled>
+          <label for="grade-file">导入桌面宠物的 grades.json（可选）</label>
+          <input id="grade-file" type="file" accept=".json,application/json" aria-describedby="grade-import-status">
+          <p class="hint" id="grade-import-status" role="status">文件在浏览器内读取。导入成功后替换下方课程表。</p>
+          <label for="grades">课程成绩</label>
+          <p class="hint" id="grade-format">每行填「课程 | 原分数 | 学分 | 权重 | 模拟分数」。权重省略时为 1，模拟分数省略时沿用原分数。可粘贴五列电子表格。</p>
+          <textarea id="grades" rows="7" maxlength="24000" aria-describedby="grade-format" spellcheck="false" required>高等数学 | 82 | 5 | 1 | 91
+大学英语 | 92 | 3
+实验课 | 96 | 1.5 | 0.5</textarea>
+          <p class="hint" id="target-hint">可选。填目标课程和总绩点，倒算这门课至少要考的整数分。其他课程使用模拟分数。</p>
+          <div class="compare-fields" aria-describedby="target-hint">
+            <label for="target-course">目标课程名称
+              <input id="target-course" maxlength="80" placeholder="例如 高等数学">
+            </label>
+            <label for="target-gpa">目标总绩点（0–4）
+              <input id="target-gpa" type="number" min="0" max="4" step="any" placeholder="例如 3.8">
+            </label>
+          </div>
+          <div class="app-actions"><button class="button" type="submit">计算绩点变化</button></div>
+        </fieldset>
+      </form>
+      <h2><label for="result">模拟结果</label></h2>
+      <section class="app-preview" aria-label="成绩模拟结果">
+        <textarea class="markdown-output report-output" id="result" rows="9" readonly></textarea>
+        <div class="app-actions">
+          <button class="button secondary" type="button" id="copy-result" disabled>复制结果</button>
+          <button class="button secondary" type="button" id="download-result" disabled>下载 TXT</button>
+        </div>
+        <p class="app-status" id="result-status" role="status">正在加载工具…</p>
+      </section>
+    </article>
+  </main>
+</body>
+</html>

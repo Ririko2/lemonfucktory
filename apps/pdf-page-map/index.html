@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PDF 页码对照 · 柠檬糖水烧心曲</title>
+  <link rel="icon" href="../../assets/lllj/emblem.webp">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/tools.css">
+  <script src="../../assets/theme.js"></script>
+  <script defer src="../../assets/tool-export.js"></script>
+  <script defer src="../../assets/report-tool.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div id="scene" aria-hidden="true"></div>
+  <main class="app-shell">
+    <nav class="app-nav" aria-label="应用导航">
+      <a class="button secondary" href="../../index.html#apps">返回在线应用</a>
+      <button class="button secondary" type="button" data-theme-toggle hidden>切换到夜间</button>
+    </nav>
+    <article class="detail">
+      <h1>PDF 页码对照</h1>
+      <p>老师说「看第 4 页」，PDF 第 4 页说「谨以此书献给我的父母」。按封面、前言和正文各自的页码起点校准。</p>
+      <form id="report-form" class="app-form">
+        <fieldset class="report-fields" disabled>
+          <label for="pdf-file">从本地 PDF 读取总页数和内嵌页码（可选）</label>
+          <input type="file" id="pdf-file" accept=".pdf,application/pdf" aria-describedby="pdf-status">
+          <p class="hint" id="pdf-status" role="status">文件在浏览器内读取。支持 30 MB 以内、最多 20000 页的未加密 PDF。</p>
+          <label><input type="checkbox" id="builtin-labels" disabled> 使用 PDF 内嵌页码</label>
+          <label for="pdf-total">PDF 总页数（可选）</label>
+          <input type="number" id="pdf-total" min="1" max="1000000" step="1">
+          <label for="segments">分段校准</label>
+          <p class="hint" id="segments-hint">从封面起数，每行填「PDF 起始页 | PDF 结束页 | 对应印刷起始页 | 分段名」。同段印刷页码逐页加一，支持 1、0、i、IV 等写法。有插页、跳号或重新编号时另写一段。</p>
+          <textarea id="segments" rows="6" maxlength="20000" aria-describedby="segments-hint" spellcheck="false" required>3 | 5 | i | 前言
+6 | 13 | 1 | 正文
+15 | 20 | 1 | 附录</textarea>
+          <div class="compare-fields">
+            <label for="direction">查询方向
+              <select id="direction">
+                <option value="printed">印刷页码 → PDF 页序</option>
+                <option value="pdf">PDF 页序 → 印刷页码</option>
+              </select>
+            </label>
+            <label for="query">要查的页码
+              <input id="query" value="4" maxlength="128" required>
+            </label>
+          </div>
+          <div class="app-actions"><button class="button" type="submit">查询页码</button></div>
+        </fieldset>
+      </form>
+      <h2><label for="result">页码对照结果</label></h2>
+      <section class="app-preview" aria-label="页码对照结果">
+        <textarea class="markdown-output report-output" id="result" rows="6" readonly></textarea>
+        <div class="app-actions">
+          <button class="button secondary" type="button" id="copy-result" disabled>复制结果</button>
+          <button class="button secondary" type="button" id="download-result" disabled>下载 TXT</button>
+        </div>
+        <p class="app-status" id="result-status" role="status">正在加载工具…</p>
+      </section>
+    </article>
+  </main>
+</body>
+</html>

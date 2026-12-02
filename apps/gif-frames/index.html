@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>逐帧 GIF 编辑 · 柠檬糖水烧心曲</title>
+  <link rel="icon" href="../../assets/lllj/emblem.webp">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/tools.css">
+  <script src="../../assets/theme.js"></script>
+  <script defer src="../../assets/tool-export.js"></script>
+  <script defer src="../../assets/gif.js"></script>
+  <script defer src="app.js"></script>
+  <style>
+    .editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+    .editor h2 { margin: 0 0 10px; }
+    .editor .report-fields input[type="number"] { width: min(100%, 6rem); }
+    .checks { display: flex; align-items: start; gap: 8px; }
+    .checks input { margin: .36em 0 0; }
+    #preview[hidden] { display: none; }
+    #preview { width: auto; max-width: 100%; max-height: 55vh; object-fit: contain; padding: 0; background: #ece9f0 conic-gradient(#cfd0db 25%, transparent 0 50%, #cfd0db 0 75%, transparent 0) 0 0 / 16px 16px; }
+    #frame-list { display: grid; gap: 8px; padding: 0; list-style: none; }
+    #frame-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; min-width: 0; border: 1px solid var(--line); border-radius: 8px; }
+    #frame-list button[aria-current="true"] { border-color: var(--focus); }
+    .frame-name { flex: 1 1 10rem; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+    .frame-delay { display: inline-flex; align-items: center; gap: 6px; }
+    .frame-delay input { width: 5.3rem; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+    #frame-list .button { padding: 5px 9px; }
+    @media (max-width: 720px) { .editor { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div id="scene" aria-hidden="true"></div>
+  <main class="app-shell">
+    <nav class="app-nav" aria-label="应用导航">
+      <a class="button secondary" href="../../index.html#apps">返回在线应用</a>
+      <button class="button secondary" type="button" data-theme-toggle hidden>切换到夜间</button>
+    </nav>
+    <article class="detail">
+      <h1>逐帧 GIF 编辑</h1>
+      <p>第一帧是「收到」，第二帧是省略号。可以把第二帧留十秒，按实际沟通速度播放。</p>
+      <p>从静态 PNG、JPG 或 WebP 图片组装 GIF，也可以打开现有 GIF。最多 60 帧、原文件共 30 MB，输出最长边 640 像素，帧数多时会等比缩小。</p>
+      <div class="editor">
+        <section class="app-preview" aria-labelledby="import-title">
+          <h2 id="import-title">导入帧</h2>
+          <fieldset class="report-fields" id="import-fields" disabled>
+            <label for="frame-files">选择多张图片</label>
+            <input type="file" id="frame-files" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple>
+            <p class="hint">按文件名数字顺序导入，比如 2.png 排在 10.png 前。重新导入会替换当前帧。</p>
+            <label for="gif-file">或打开已有 GIF</label>
+            <input type="file" id="gif-file" accept=".gif,image/gif" aria-describedby="gif-import-hint">
+            <p class="hint" id="gif-import-hint">保留画面顺序和浏览器读取到的帧时长。</p>
+            <label for="sheet-file">或导入等距网格图</label>
+            <input type="file" id="sheet-file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+            <div class="compare-fields">
+              <label for="sheet-columns">每行列数<input type="number" id="sheet-columns" min="1" max="60" step="1" value="5"></label>
+              <label for="sheet-rows">总行数<input type="number" id="sheet-rows" min="1" max="60" step="1" value="5"></label>
+            </div>
+            <div class="app-actions"><button class="button secondary" type="button" id="import-sheet">切分网格图</button></div>
+            <p class="hint">从左到右、从上到下切分，网格之间须无额外间隔。透明空格也会保留。</p>
+          </fieldset>
+        </section>
+        <section class="app-preview" aria-labelledby="preview-title">
+          <h2 id="preview-title">预览和导出</h2>
+          <p id="dimensions">先导入图片。</p>
+          <label class="checks"><input type="checkbox" id="trim" disabled>裁掉透明留白，角色水平居中、底部对齐</label>
+          <canvas id="preview" aria-label="GIF 帧预览" hidden></canvas>
+          <div class="app-actions">
+            <button class="button secondary" type="button" id="play" disabled>播放</button>
+            <button class="button secondary" type="button" id="download-png" disabled>下载当前帧 PNG</button>
+            <button class="button" type="button" id="download-gif" disabled>下载 GIF</button>
+          </div>
+          <p class="app-status" id="status" role="status">正在加载编辑器…</p>
+        </section>
+      </div>
+      <h2>帧顺序和停留时间</h2>
+      <p>点帧名可预览。时长用毫秒填写，范围 20–10000，按 10 毫秒递增。GIF 会循环播放，半透明边缘在 GIF 中转换为透明或实色。</p>
+      <ol id="frame-list"></ol>
+      <p><a href="../shaoxin-gif-generator/index.html">用文字生成烧心闪烁表情包</a></p>
+    </article>
+  </main>
+</body>
+</html>

@@ -113,6 +113,26 @@
           </div>
         </article>
         <article class="card app-card">
+          <div class="preview report-preview">
+            <div><strong>甲 → 乙 → 甲</strong><span>问题已经回到上午的工位</span></div>
+          </div>
+          <div class="card-content">
+            <h3>任务转交时间线</h3>
+            <p>把转交和接收分别记下来，查目前到谁手里、等了多久、有没有转回原处理人。可以照着时间线去找人。</p>
+            <a class="button" href="apps/handoff-timeline/index.html">整理转交记录</a>
+          </div>
+        </article>
+        <article class="card app-card">
+          <div class="preview report-preview">
+            <div><strong>收到 · 120 ms</strong><span>正在处理 · 10000 ms</span></div>
+          </div>
+          <div class="card-content">
+            <h3>逐帧 GIF 编辑</h3>
+            <p>导入一组图片或一张网格图，调整帧序和时间。让「马上」那帧多停几秒，看上去会比较符合实况。</p>
+            <a class="button" href="apps/gif-frames/index.html">编辑 GIF 帧</a>
+          </div>
+        </article>
+        <article class="card app-card">
           <div class="preview tool-preview">
             <img src="assets/progress-rollback.webp" width="480" height="272" alt="正在重新计算，进度 3%" loading="lazy">
           </div>
@@ -182,6 +202,26 @@
             <a class="button" href="apps/batch-rename/index.html">批量改名</a>
           </div>
         </article>
+        <article class="card app-card">
+          <div class="preview report-preview">
+            <div><strong>3.470 → 3.748</strong><span>「就差一分」请先补上学分</span></div>
+          </div>
+          <div class="card-content">
+            <h3>成绩变动模拟</h3>
+            <p>改几门课的分数，算总绩点差多少。也可以填一个总绩点目标，倒算某一门至少要多少分。</p>
+            <a class="button" href="apps/grade-simulation/index.html">模拟成绩变化</a>
+          </div>
+        </article>
+        <article class="card app-card">
+          <div class="preview report-preview">
+            <div><strong>印刷第 4 页 → PDF 第 9 页</strong><span>掀过封面和前言再开骂</span></div>
+          </div>
+          <div class="card-content">
+            <h3>PDF 页码对照</h3>
+            <p>导入 PDF 读取页码标签，或按前言、正文、附录手动分段。两处都叫第 4 页，就把两处的位置都列出来。</p>
+            <a class="button" href="apps/pdf-page-map/index.html">查询对应页码</a>
+          </div>
+        </article>
       </div>
     </section>
 
@@ -219,6 +259,18 @@
         <p>第二次我把图盖好，标了三个编号。群里终于有人顺着编号复现了。他回复说你这次截图很好，能不能把刚刚那个表格也完整截一下。</p>
         <p><a href="apps/screenshot-markup/index.html">打码和标注截图</a></p>
       </details>
+      <details class="essay">
+        <summary>关于退回问题一件的签收记录</summary>
+        <p>上午九点，我把「谁能点发布」交给了小周。十点整，小周回「我收到的是咨询，发布还要问小陈」。他说的是我。中午十二点，我在群里收到一份完整的转交记录，从我的工位出发，途经三个工位，最终送达我的工位。附件一共四页。</p>
+        <p>我问那谁来点发布。群里有人说，既然记录是你整理的，麻烦也把发布一起做了。下午五点我点下发布，系统显示没有权限。四页附件里只有我有权限改自己的名字。</p>
+        <p><a href="apps/handoff-timeline/index.html">整理转交记录</a></p>
+      </details>
+      <details class="essay">
+        <summary>关于全班打开同一份资料第 4 页的说明</summary>
+        <p>老师说第 4 页有答案。坐第一排的人翻到了习题，坐第二排的人读起了译者序，老师共享屏幕上显示「本页留白」。当时已经有六个人开始抄，我看了一眼，大家抄的还不是同一份留白。</p>
+        <p>课后群里统一用 PDF 页序。下次布置作业时，老师在「PDF 第 9 页」后补了一句「从封面起算」。有位同学问是哪一版封面。老师把题目截图发出来，全班这才发现，这题上周就做过了。</p>
+        <p><a href="apps/pdf-page-map/index.html">查询对应页码</a></p>
+      </details>
     </section>
 
     <img class="divider" src="assets/lllj/div-stk.webp" width="720" height="103" alt="" loading="lazy">
@@ -244,7 +296,10 @@
           <div class="card-content">
             <h3>AlgoLens</h3>
             <p>把算法一步步做了什么录下来，用单文件 HTML 回放。仓库名是 AL。</p>
-            <a data-repository href="https://gitee.com/kurumi0721114514/al">Gitee 源码</a>
+            <div class="links">
+              <a class="button" href="projects/algolens/index.html">在线回放</a>
+              <a data-repository href="https://gitee.com/kurumi0721114514/al">Gitee 源码</a>
+            </div>
           </div>
         </article>
         <article class="card project-card">
@@ -273,6 +328,10 @@
 
     <section id="updates" class="section" aria-labelledby="updates-title">
       <h2 id="updates-title">更新记录</h2>
+      <div class="update">
+        <time datetime="2026-12-03">2026-12-03</time>
+        <p>新增任务转交时间线、逐帧 GIF 编辑、成绩变动模拟和 PDF 页码对照。<a href="projects/algolens/index.html">AlgoLens</a> 加了三个可直接播放的算法示例。</p>
+      </div>
       <div class="update">
         <time datetime="2026-12-03">2026-12-03</time>
         <p>新增终版文本对比和截图打码与编号。查「只改了一行」可以直接看行号，报错终于不用和取餐码捆绑交付。</p>

@@ -136,7 +136,8 @@
     // 2. 色彩量化（所有帧共享 255 色调色板 + index 0 透明，边缘干净无抖动噪点）
     // =========================================================================
     function quantizeFrames(rgbaImageDataList, outlineRgb, alphaThreshold = 115) {
-      // 将半透明外沿与描边色预混并统计精确颜色直方图（5-bit 量化桶用于中位切分）
+      if (!outlineRgb) return quantizeImageFrames(rgbaImageDataList, alphaThreshold);
+      // 将半透明外沿与描边色预混并统计精确颜色直方图。
       const colorCounts = new Map();
       const processedFrames = [];
 
@@ -185,14 +186,7 @@
         paletteColors = medianCut(uniqueColors, 255);
       }
 
-      const globalPalette = new Uint8Array(768);
-      // index 0 留作透明
-      for (let i = 0; i < paletteColors.length; i++) {
-        const base = (i + 1) * 3;
-        globalPalette[base] = paletteColors[i].r;
-        globalPalette[base + 1] = paletteColors[i].g;
-        globalPalette[base + 2] = paletteColors[i].b;
-      }
+      const globalPalette = writePalette(paletteColors);
 
       // 映射到调色板索引（带缓存，极快）
       const nearestCache = new Map();
@@ -232,6 +226,97 @@
       });
 
       return { framesIndexed, globalPalette };
+    }
+
+    function writePalette(colors) {
+      const palette = new Uint8Array(768);
+      for (let index = 0; index < colors.length; index++) {
+        const {r, g, b} = colors[index];
+        // GIF palette entry 0 is reserved for transparency.
+        const offset = (index + 1) * 3;
+        palette[offset] = r;
+        palette[offset + 1] = g;
+        palette[offset + 2] = b;
+      }
+      return palette;
+    }
+
+    function quantizeImageFrames(frames, alphaThreshold) {
+      const rgbKey = (r, g, b) => (r << 16) | (g << 8) | b;
+      const bucket = (r, g, b) => ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+      const exact = new Map();
+      let useBuckets = false;
+
+      scan: for (const {data} of frames) {
+        for (let p = 0; p < data.length; p += 4) {
+          if (data[p + 3] < alphaThreshold) continue;
+          const key = rgbKey(data[p], data[p + 1], data[p + 2]);
+          if (exact.has(key)) continue;
+          if (exact.size === 255) {
+            useBuckets = true;
+            break scan;
+          }
+          exact.set(key, exact.size + 1);
+        }
+      }
+
+      let colors;
+      let colorIndex;
+      if (!useBuckets) {
+        colors = Array.from(exact.keys(), key => ({r: key >> 16, g: (key >> 8) & 255, b: key & 255}));
+        colorIndex = (r, g, b) => exact.get(rgbKey(r, g, b));
+      } else {
+        const size = 1 << 15;
+        const counts = new Uint32Array(size);
+        const red = new Uint32Array(size);
+        const green = new Uint32Array(size);
+        const blue = new Uint32Array(size);
+        for (const {data} of frames) {
+          for (let p = 0; p < data.length; p += 4) {
+            if (data[p + 3] < alphaThreshold) continue;
+            const r = data[p], g = data[p + 1], b = data[p + 2];
+            const key = bucket(r, g, b);
+            counts[key]++;
+            red[key] += r;
+            green[key] += g;
+            blue[key] += b;
+          }
+        }
+        const histogram = [];
+        for (let key = 0; key < size; key++) {
+          const count = counts[key];
+          if (count) histogram.push({
+            key, count,
+            r: Math.round(red[key] / count),
+            g: Math.round(green[key] / count),
+            b: Math.round(blue[key] / count),
+          });
+        }
+        colors = histogram.length > 255 ? medianCut(histogram, 255) : histogram;
+        const indices = new Uint8Array(size);
+        for (const sample of histogram) {
+          let best = Infinity;
+          for (let index = 0; index < colors.length; index++) {
+            const color = colors[index];
+            const distance = (sample.r - color.r) ** 2 + (sample.g - color.g) ** 2 + (sample.b - color.b) ** 2;
+            if (distance < best) {
+              best = distance;
+              indices[sample.key] = index + 1;
+              if (best === 0) break;
+            }
+          }
+        }
+        colorIndex = (r, g, b) => indices[bucket(r, g, b)];
+      }
+
+      const framesIndexed = frames.map(({data}) => {
+        const pixels = new Uint8Array(data.length / 4);
+        for (let p = 0; p < data.length; p += 4) {
+          if (data[p + 3] >= alphaThreshold) pixels[p / 4] = colorIndex(data[p], data[p + 1], data[p + 2]);
+        }
+        return pixels;
+      });
+      return { framesIndexed, globalPalette: writePalette(colors) };
     }
 
     function medianCut(colors, maxColors) {

@@ -19,6 +19,10 @@
 - [交付清单检查](apps/handoff-check/index.html)核对缺件与额外附件，生成可带链接或备注的交接清单。
 - [终版文本对比](apps/text-compare/index.html)粘贴两版文本，列出新增、删除和对应行号。
 - [截图打码与编号](apps/screenshot-markup/index.html)在截图上画不透明遮盖和顺序编号，下载原尺寸 PNG。
+- [任务转交时间线](apps/handoff-timeline/index.html)记录转交、接收、等待时间和转回次数，导出 PNG 或 TXT。
+- [逐帧 GIF 编辑](apps/gif-frames/index.html)导入静态图片、网格图或已有 GIF，调整帧序、停留时间和透明留白。直接打开已有 GIF 需要浏览器支持 `ImageDecoder`。
+- [成绩变动模拟](apps/grade-simulation/index.html)可导入桌面宠物的 `grades.json`，比较多门课改分前后的总绩点，倒算达到目标所需的整数分。
+- [PDF 页码对照](apps/pdf-page-map/index.html)读取内嵌页码或手动分段校准，双向查印刷页码和 PDF 页序。
 
 首页的[烧心小作文](index.html#essays)可以直接展开阅读。
 
@@ -49,8 +53,12 @@ Python 版需要 Pillow、NumPy 和中文字体。桌面窗口还需要 Tkinter�
 
 [LLLJ DSH 皮肤](projects/lllj-dsh-skin/index.html)提供 DeepSeek Harness 的昼夜主题、角色头像和任务完成卡。首页的项目区还收录同账号的四个公开仓库。 [项目目录](index.html#projects)
 
+[AlgoLens 在线回放](projects/algolens/index.html)提供循环队列、自底向上建堆和基数排序三个单文件回放。
+
 ## 静态网站
 
 发布根目录的 `index.html`、`assets/`、`apps/` 中的网页和 `projects/`，保留它们的相对位置。网页和表情包生成器可以离线打开，不需要构建服务。
+
+PDF 页码对照在选中 PDF 时加载随站点发布的 [pdf-lib 1.17.1](https://www.npmjs.com/package/pdf-lib/v/1.17.1)。 [MIT 许可证](apps/pdf-page-map/vendor/LICENSE.md) · [依赖许可](apps/pdf-page-map/vendor/THIRD-PARTY-NOTICES.txt)
 
 LLLJ 角色、CG 和 SD 素材版权归 ゆずソフト / YUZUSOFT 所有。素材来源和后续应用规划见[站点改版计划](docs/站点改版计划.md)。

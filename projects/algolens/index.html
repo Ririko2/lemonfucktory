@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="AlgoLens 的循环队列、建堆和基数排序在线回放。">
+  <title>AlgoLens 在线回放 · 柠檬糖水烧心曲</title>
+  <link rel="icon" href="../../assets/lllj/emblem.webp">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/tools.css">
+  <script src="../../assets/theme.js"></script>
+</head>
+<body>
+  <div id="scene" aria-hidden="true"></div>
+  <main class="app-shell">
+    <nav class="app-nav" aria-label="项目导航">
+      <a class="button secondary" href="../../index.html#projects">返回开源项目</a>
+      <button class="button secondary" type="button" data-theme-toggle hidden>切换到夜间</button>
+    </nav>
+    <article class="detail">
+      <h1>AlgoLens 在线回放</h1>
+      <p>看算法每一步对应的源码、变量和数据结构。回放里可以播放、单步、拖动进度条。电脑可点击源码行号设断点。</p>
+      <div class="app-grid">
+        <article class="card">
+          <div class="card-content">
+            <h2>循环队列</h2>
+            <p>从最后一个槽位附近开始，观察队尾怎样绕回第 0 格，以及指针与元素数量的区别。</p>
+            <a class="button" data-replay href="replays/queue.html">播放循环队列</a>
+          </div>
+        </article>
+        <article class="card">
+          <div class="card-content">
+            <h2>自底向上建堆</h2>
+            <p>沿着下沉的节点看数组如何变成堆。把运行拉回上一步，找出本次交换修复了哪一层。</p>
+            <a class="button" data-replay href="replays/heapbuild.html">播放建堆</a>
+          </div>
+        </article>
+        <article class="card">
+          <div class="card-content">
+            <h2>基数排序</h2>
+            <p>跟踪同一个元素每轮进了哪个桶，核对同桶元素回到数组时的顺序。</p>
+            <a class="button" data-replay href="replays/radix.html">播放基数排序</a>
+          </div>
+        </article>
+      </div>
+      <h2>用自己的数据生成回放</h2>
+      <p>在线示例使用已生成的轨迹。修改源程序、换输入或生成其他轨迹，可按仓库说明在本机运行 AlgoLens。</p>
+      <div class="app-actions">
+        <a class="button secondary" href="https://gitee.com/kurumi0721114514/al">源码与运行说明</a>
+        <a href="https://gitee.com/kurumi0721114514/al/tree/main/docs/gallery">查看全部回放示例</a>
+      </div>
+    </article>
+  </main>
+</body>
+</html>
