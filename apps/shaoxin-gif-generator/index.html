@@ -146,6 +146,16 @@
       padding: 8px 14px;
     }
     .btn-secondary:hover:not(:disabled) { background: #e2e5ec; }
+    #gradientPreset {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .gradient-swatch {
+      width: 30px;
+      height: 12px;
+      border-radius: 4px;
+    }
     .status {
       font-size: 13px;
       color: var(--muted);
@@ -291,16 +301,19 @@
         <label class="field">
           <span>配色方式</span>
           <select id="colorMode" aria-describedby="colorModeHint">
-            <option value="solid" selected>纯色</option>
+            <option value="solid">纯色</option>
             <option value="time">时间渐变</option>
-            <option value="static">空间静态渐变</option>
+            <option value="static" selected>空间静态渐变</option>
             <option value="flow">空间动态渐变</option>
           </select>
-          <small id="colorModeHint">用主色填满文字。</small>
+          <small id="colorModeHint">蓝紫粉金横向铺满字面。</small>
         </label>
       </div>
       <div class="row color-controls">
-        <label class="field" id="fillColorField">主色 <input id="fillColor" type="color" value="#ff0000" /></label>
+        <button id="gradientPreset" class="btn-secondary" type="button">
+          <span class="gradient-swatch" aria-hidden="true"></span>炫彩渐变预设
+        </button>
+        <label class="field" id="fillColorField" hidden>主色 <input id="fillColor" type="color" value="#ff0000" /></label>
         <label class="field" id="endColorField" hidden>过渡色 <input id="endColor" type="color" value="#ff4762" /></label>
         <label class="field">描边 <input id="outlineColor" type="color" value="#ffffff" /></label>
         <label class="inline"><input id="tightCheck" type="checkbox" /> 裁剪留白</label>
@@ -936,8 +949,12 @@
     const pulseRange = document.getElementById("pulseRange");
     const pulseVal = document.getElementById("pulseVal");
     const fillColor = document.getElementById("fillColor");
+    const fillColorField = document.getElementById("fillColorField");
     const colorMode = document.getElementById("colorMode");
+    const colorModeHint = document.getElementById("colorModeHint");
+    const gradientPreset = document.getElementById("gradientPreset");
     const endColor = document.getElementById("endColor");
+    const endColorField = document.getElementById("endColorField");
     const outlineColor = document.getElementById("outlineColor");
     const tightCheck = document.getElementById("tightCheck");
     const genBtn = document.getElementById("genBtn");
@@ -958,11 +975,20 @@
       static: '蓝紫粉金横向铺满字面。',
       flow: '蓝紫粉金色带穿过字面。',
     };
-    colorMode.addEventListener('change', () => {
+    function updateColorControls() {
       const mode = colorMode.value;
-      document.getElementById('fillColorField').hidden = mode === 'static' || mode === 'flow';
-      document.getElementById('endColorField').hidden = mode !== 'time';
-      document.getElementById('colorModeHint').textContent = colorHints[mode];
+      fillColorField.hidden = mode === 'static' || mode === 'flow';
+      endColorField.hidden = mode !== 'time';
+      colorModeHint.textContent = colorHints[mode];
+    }
+
+    const swatchStops = spatialStops.map(([position, color]) => `${color} ${position * 100}%`);
+    gradientPreset.querySelector('.gradient-swatch').style.background =
+      `linear-gradient(90deg, ${swatchStops.join(', ')})`;
+    colorMode.addEventListener('change', updateColorControls);
+    gradientPreset.addEventListener('click', () => {
+      colorMode.value = 'static';
+      updateColorControls();
     });
 
     document.querySelectorAll(".bg-dot").forEach((dot) => {
@@ -1076,7 +1102,10 @@
     genBtn.addEventListener("click", runGenerate);
 
     // 页面打开时自动生成默认示例，方便直观预览
-    window.addEventListener("DOMContentLoaded", runGenerate);
+    window.addEventListener("DOMContentLoaded", () => {
+      updateColorControls();
+      runGenerate();
+    });
   })();
   </script>
 </body>
