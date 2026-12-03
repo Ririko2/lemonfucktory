@@ -128,20 +128,16 @@ a { color: var(--accent); text-underline-offset: .2em; }
   margin-inline-start: var(--sidebar-width);
   padding: 0 clamp(24px, 5vw, 80px) 36px;
 }
-.intro {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  min-height: clamp(280px, 43vh, 440px);
-  padding-block: 32px;
+.site-title { padding-top: clamp(18px, 3vw, 36px); }
+.site-title img {
+  display: block;
+  width: min(100%, 460px);
+  height: auto;
+  filter: drop-shadow(0 4px 8px rgb(30 24 22 / .22));
 }
-.intro h2, .detail h1 { margin: 0; font-weight: 900; line-height: 1.08; }
-.intro h2 { font-size: clamp(2.6rem, 5vw, 5.2rem); }
+.detail h1 { margin: 0; font-weight: 900; line-height: 1.08; }
 .intro p, .card p, .detail p, .update p { color: var(--muted); line-height: 1.65; }
 .intro p { max-width: 42em; margin: 16px 0 20px; }
-.intro p + p + p { margin-top: 0; }
-.intro .tagline { margin: 12px 0 0; color: var(--accent); font-size: clamp(1.2rem, 2.2vw, 1.55rem); font-weight: 800; }
 .section + .section { margin-top: 30px; }
 .section h2 {
   margin: 0 0 12px;
@@ -274,7 +270,6 @@ a { color: var(--accent); text-underline-offset: .2em; }
   .sidebar nav, .sidebar-footer { display: flex; flex-wrap: wrap; }
   .sidebar nav a, .sidebar-footer a, .sidebar-footer button { padding: 6px 8px; }
   .main { width: 100%; margin-inline-start: 0; padding-inline: 16px; }
-  .intro { min-height: 260px; }
   .detail { margin-top: 18px; }
 }
 @media (max-width: 480px) {
