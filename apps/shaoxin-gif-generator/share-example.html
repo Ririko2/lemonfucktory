@@ -14,29 +14,55 @@
   <script defer src="share-view.js"></script>
   <style>
     body { display: grid; min-height: 100vh; place-items: center; }
-    .detail { width: min(420px, calc(100% - 32px)); margin: 16px; text-align: center; }
+    .detail { position: relative; width: min(420px, calc(100% - 32px)); margin: 16px; text-align: center; }
     .example { display: grid; justify-items: center; width: fit-content; max-width: 100%; margin: 0 auto 18px; }
     .example[hidden], .actions [hidden] { display: none; }
     .example img { display: block; max-width: 100%; height: auto; }
     .example span { color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
+    .example span:empty { display: none; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: center; }
+    .sticker-tools { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .sticker-tools .button { background: var(--preview); color: var(--ink); font-weight: 500; }
+    .sticker-dimensions { padding: 6px; color: var(--muted); font-size: .8rem; text-decoration: none; }
+    .card-corner { position: absolute; display: grid; place-items: center; width: 24px; height: 24px; }
+    .card-corner::before { content: ""; width: 7px; height: 7px; border: 1px solid var(--accent); transform: rotate(45deg); }
+    .card-corner:first-child { inset: 2px auto auto 2px; }
+    .card-corner:nth-child(2) { inset: auto 2px 2px auto; }
+    #egg-progress { margin: 12px 0 0; color: var(--muted); font-size: .82rem; }
+    #egg-progress summary { cursor: pointer; width: fit-content; margin: auto; }
+    #egg-progress p { margin: 6px 0 0; }
+    #egg-count:empty { display: none; }
     #share-message:empty { display: none; }
   </style>
 </head>
 <body>
   <div id="scene" aria-hidden="true"></div>
   <main class="detail" aria-label="烧心表情包">
-    <a class="example" id="sticker-link" href="https://ys.mihoyo.com/main/" rel="noreferrer">
+    <a class="example" id="sticker-link" data-egg="genshin" href="https://ys.mihoyo.com/main/" rel="noreferrer">
       <picture>
         <source media="(prefers-reduced-motion: reduce)" srcset="../../assets/gradient-static.png">
         <img src="../../assets/gradient-static.gif" width="240" height="240" alt="蛮不讲理">
       </picture>
-      <span>点图打开链接</span>
+      <span></span>
     </a>
     <p id="share-message" role="status"></p>
     <div class="actions">
       <a class="button" id="sticker-download" href="../../assets/gradient-static.gif" download="蛮不讲理.gif">下载 GIF</a>
       <a href="index.html">制作表情包</a>
+    </div>
+    <div id="sticker-eggs" hidden>
+      <a class="card-corner" id="sticker-corner-start" data-egg="genshin" href="https://ys.mihoyo.com/main/" target="_blank" rel="noreferrer" aria-label="左上角标记"></a>
+      <a class="card-corner" id="sticker-corner-end" data-egg="senren" href="https://www.yuzu-soft.com/products/senren/" target="_blank" rel="noreferrer" aria-label="右下角标记"></a>
+      <div class="sticker-tools">
+        <a class="sticker-dimensions" id="sticker-dimensions" data-egg="genshin" href="https://ys.mihoyo.com/main/" target="_blank" rel="noreferrer">240 × 240</a>
+        <a class="button" id="sticker-details" data-egg="senren" href="https://www.yuzu-soft.com/products/senren/" target="_blank" rel="noreferrer">查看详情</a>
+        <a class="button" id="sticker-updates" data-egg="senren" href="https://www.yuzu-soft.com/products/senren/" target="_blank" rel="noreferrer">检查更新</a>
+      </div>
+      <details id="egg-progress">
+        <summary>查找彩蛋</summary>
+        <p>这页藏了几处彩蛋。看看你能找到多少个。</p>
+        <p id="egg-count" aria-live="polite"></p>
+      </details>
     </div>
   </main>
 </body>

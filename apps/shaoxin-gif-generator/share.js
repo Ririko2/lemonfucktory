@@ -93,7 +93,7 @@
   </style>
 </head>
 <body>
-  <main><a href="${href}" rel="noreferrer"><img src="${source}" alt="${title}"><span>${label}</span></a></main>
+  <main><a href="${href}" rel="noreferrer"><img src="${source}" alt="${title}">${label ? `<span>${label}</span>` : ''}</a></main>
 </body>
 </html>`;
         window.toolExport.downloadBlob(new Blob([html], {type: 'text/html;charset=utf-8'}),

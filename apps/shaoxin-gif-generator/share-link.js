@@ -13,7 +13,7 @@
   }
 
   function clickLabel(url) {
-    return url.href === genshin ? '点图打开链接' : `点图打开 ${url.host}`;
+    return url.href === genshin ? '' : `点图打开 ${url.host}`;
   }
 
   function readShare(hash) {
