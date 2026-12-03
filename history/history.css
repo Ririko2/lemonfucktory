@@ -2,14 +2,14 @@
   margin-block: 34px 22px;
   scroll-margin-top: 12px;
 }
-.history-header, .history-end {
+.history-header {
   position: relative;
-  padding: clamp(20px, 4vw, 36px);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
   background: var(--surface);
+  padding: 14px clamp(12px, 2.4vw, 26px) 10px;
 }
-.history-header { padding: 14px clamp(12px, 2.4vw, 26px) 12px; }
 .history-heading {
   display: flex;
   flex-wrap: wrap;
@@ -26,13 +26,14 @@
 .history-years {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 4px;
-  margin-top: 8px;
-  padding-top: 6px;
-  border-top: 1px solid var(--line);
+  gap: 0 2px;
+  padding: 6px clamp(12px, 2.4vw, 26px);
+  border: 1px solid var(--line);
+  border-radius: 0 0 12px 12px;
+  background: var(--surface);
 }
 .history-years a {
-  padding: 5px 8px;
+  padding: 5px 7px;
   border-radius: 5px;
   font-size: .875rem;
   font-variant-numeric: tabular-nums;
@@ -71,58 +72,53 @@
   vertical-align: middle;
 }
 .history-emphasis img { display: block; width: 100%; height: auto; }
-.history-year h3 {
-  width: fit-content;
-  margin: 28px 0 12px;
-  padding: 5px 11px;
+.history-timeline {
+  margin-top: 16px;
+  padding-inline: clamp(12px, 2.4vw, 26px);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 14px;
   background: var(--surface);
-  font-size: 1.2rem;
+}
+.history-year {
+  display: grid;
+  grid-template-columns: clamp(76px, 9vw, 116px) minmax(0, 1fr);
+  gap: clamp(10px, 2.5vw, 26px);
+  padding-block: 18px;
+}
+.history-year + .history-year { border-top: 1px solid var(--line); }
+.history-year h3 {
+  align-self: start;
+  width: fit-content;
+  margin: 0;
+  color: var(--accent);
+  font-size: clamp(1.125rem, 2vw, 1.7rem);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
   scroll-margin-top: 16px;
 }
 .history-year ol {
   margin: 0;
-  padding: 0;
+  padding-inline-start: clamp(12px, 2vw, 20px);
+  border-inline-start: 1px solid var(--line);
   list-style: none;
 }
-.history-entry {
-  display: grid;
-  grid-template-columns: 100px minmax(0, 1fr);
-  gap: 24px;
+.history-entry + .history-entry {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
 }
 .history-entry time {
-  padding-top: 19px;
-  color: var(--accent);
-  font-size: .9rem;
-  font-weight: 700;
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: .8rem;
   font-variant-numeric: tabular-nums;
 }
 .history-card {
-  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, .86fr);
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 14px;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-}
-.history-entry {
-  background: linear-gradient(var(--line), var(--line)) 106px top / 1px 100% no-repeat;
-}
-.history-card::before {
-  position: absolute;
-  top: 24px;
-  left: -23px;
-  width: 10px;
-  height: 10px;
-  border: 2px solid var(--base);
-  border-radius: 50%;
-  background: var(--accent);
-  content: "";
+  grid-template-columns: minmax(0, 1fr) minmax(0, .45fr);
+  align-items: start;
+  gap: clamp(12px, 2.5vw, 24px);
 }
 .history-card h4 {
   margin: 0;
@@ -130,15 +126,18 @@
   line-height: 1.4;
 }
 .history-card p {
-  margin: 7px 0 10px;
+  margin: 6px 0 8px;
   color: var(--muted);
   line-height: 1.65;
 }
-.history-card img {
+.history-card > img,
+.history-card > a > img {
   display: block;
   width: 100%;
+  max-height: 160px;
   height: auto;
-  border-radius: 7px;
+  object-fit: contain;
+  object-position: left top;
 }
 .history-sources {
   display: flex;
@@ -148,43 +147,34 @@
 }
 .history-end {
   margin-top: 16px;
+  padding: clamp(16px, 2.4vw, 26px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
 }
 .history-end p {
   margin: 0 0 12px;
   font-size: 1.15rem;
   font-weight: 700;
 }
-@media (max-width: 880px) {
-  .history-card {
-    grid-template-columns: minmax(0, 1fr);
+@media (min-width: 900px) {
+  .history-years {
+    position: sticky;
+    top: 8px;
+    z-index: 1;
+    backdrop-filter: blur(14px);
   }
+  .history-year h3 { scroll-margin-top: 92px; }
 }
 @media (max-width: 600px) {
   .history {
     margin-block-start: 18px;
   }
-  .history-entry {
+  .history-year {
     grid-template-columns: minmax(0, 1fr);
-    gap: 5px;
-    padding-inline-start: 16px;
-    background-position: 4px top;
+    gap: 10px;
   }
-  .history-entry time {
-    position: relative;
-    padding-top: 5px;
-  }
-  .history-entry time::before {
-    position: absolute;
-    top: 11px;
-    left: -16px;
-    width: 9px;
-    height: 9px;
-    border: 2px solid var(--base);
-    border-radius: 50%;
-    background: var(--accent);
-    content: "";
-  }
-  .history-card::before {
-    display: none;
-  }
+  .history-card { grid-template-columns: minmax(0, 1fr); }
+  .history-card > img,
+  .history-card > a > img { max-width: 240px; }
 }
