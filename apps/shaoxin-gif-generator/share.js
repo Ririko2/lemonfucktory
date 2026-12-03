@@ -1,6 +1,8 @@
 (() => {
   const field = document.getElementById('share-url');
   const status = document.getElementById('share-status');
+  const output = document.getElementById('share-link-output');
+  const { genshin, webAddress, clickLabel, createShare } = window.gifShareLink;
 
   const escape = value => value.replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -16,34 +18,65 @@
   }
 
   document.getElementById('share-genshin').addEventListener('click', () => {
-    field.value = 'https://ys.mihoyo.com/main/';
+    field.value = genshin;
+    output.hidden = true;
     status.textContent = '已填入《原神》官网。打开官网后可选择平台下载。';
   });
-  field.addEventListener('input', () => { status.textContent = ''; });
+  field.addEventListener('input', () => {
+    status.textContent = '';
+    output.hidden = true;
+  });
 
-  function makeButton(blob, filename, caption) {
+  function destinationFromField() {
+    output.hidden = true;
+    try {
+      return webAddress(field.value);
+    } catch {
+      status.textContent = '请填写完整的 http:// 或 https:// 地址。';
+      field.focus();
+      return null;
+    }
+  }
+
+  function makeButton(label, listener) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'btn-secondary share-download';
-    button.textContent = '下载点击跳转页';
-    button.addEventListener('click', async () => {
-      let destination;
-      try {
-        destination = new URL(field.value.trim());
-        if (!['http:', 'https:'].includes(destination.protocol) || destination.username || destination.password) {
-          throw new Error();
-        }
-      } catch {
-        status.textContent = '请填写完整的 http:// 或 https:// 地址。';
-        field.focus();
+    button.className = 'btn-secondary';
+    button.textContent = label;
+    button.addEventListener('click', listener);
+    return button;
+  }
+
+  function makeActions(blob, filename, caption, settings) {
+    const actions = document.createElement('div');
+    actions.className = 'share-actions';
+    const copy = makeButton('复制分享网址', async () => {
+      const destination = destinationFromField();
+      if (!destination) return;
+      const link = createShare(caption, settings, destination);
+      if (!link) {
+        status.textContent = '分享网址太长。可以缩短文案或地址，也可以下载 HTML。';
         return;
       }
-      button.disabled = true;
+      try {
+        await navigator.clipboard.writeText(link);
+        status.textContent = '已复制分享网址，可以直接转发。';
+      } catch {
+        output.value = link;
+        output.hidden = false;
+        output.select();
+        status.textContent = '请复制下方的分享网址。';
+      }
+    });
+    const download = makeButton('下载点击跳转页', async () => {
+      const destination = destinationFromField();
+      if (!destination) return;
+      download.disabled = true;
       try {
         const source = await dataUrl(blob);
         const title = escape(caption);
         const href = escape(destination.href);
-        const host = escape(destination.host);
+        const label = escape(clickLabel(destination));
         const html = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -60,7 +93,7 @@
   </style>
 </head>
 <body>
-  <main><a href="${href}" rel="noreferrer"><img src="${source}" alt="${title}"><span>点击动图打开 ${host}</span></a></main>
+  <main><a href="${href}" rel="noreferrer"><img src="${source}" alt="${title}"><span>${label}</span></a></main>
 </body>
 </html>`;
         window.toolExport.downloadBlob(new Blob([html], {type: 'text/html;charset=utf-8'}),
@@ -69,11 +102,12 @@
       } catch {
         status.textContent = '无法导出跳转页。请重新生成动图后再试。';
       } finally {
-        button.disabled = false;
+        download.disabled = false;
       }
     });
-    return button;
+    actions.append(copy, download);
+    return actions;
   }
 
-  window.gifShare = {makeButton};
+  window.gifShare = { makeActions };
 })();
