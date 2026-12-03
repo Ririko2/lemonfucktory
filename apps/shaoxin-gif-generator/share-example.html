@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>表情包跳转示例 · 柠檬糖水烧心曲</title>
+  <link rel="icon" href="../../assets/lllj/emblem.webp">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <script src="../../assets/theme.js"></script>
+  <style>
+    body { display: grid; min-height: 100vh; place-items: center; }
+    .detail { width: min(420px, calc(100% - 32px)); margin: 16px; text-align: center; }
+    .detail h1 { margin: 0; font-size: 1.5rem; }
+    .example { display: grid; justify-items: center; margin: 12px 0 22px; }
+    .example img { display: block; max-width: 100%; height: auto; }
+  </style>
+</head>
+<body>
+  <div id="scene" aria-hidden="true"></div>
+  <main class="detail">
+    <h1>表情包跳转示例</h1>
+    <a class="example" href="https://ys.mihoyo.com/main/" rel="noreferrer">
+      <picture>
+        <source media="(prefers-reduced-motion: reduce)" srcset="../../assets/gradient-static.png">
+        <img src="../../assets/gradient-static.gif" width="240" height="240" alt="蛮不讲理">
+      </picture>
+      <span>点击动图打开《原神》官方下载页</span>
+    </a>
+    <a class="button" href="index.html">制作自己的表情包</a>
+  </main>
+</body>
+</html>

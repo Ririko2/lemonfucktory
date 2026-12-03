@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="../../assets/site.css">
   <script src="../../assets/theme.js"></script>
   <script src="../../assets/gif.js"></script>
+  <script src="../../assets/tool-export.js"></script>
+  <script defer src="share.js"></script>
   <style>
     :root {
       --card: var(--surface);
@@ -89,7 +91,7 @@
       font-family: inherit;
       font-size: 13px;
     }
-    select, input[type="number"] {
+    select, input[type="number"], input[type="url"] {
       padding: 6px 10px;
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -265,6 +267,10 @@
       background: var(--preview);
     }
     .sample-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .share-settings { margin-bottom: 16px; }
+    .share-settings .field { flex: 1 1 240px; min-width: 0; }
+    .share-settings input { width: 100%; font: inherit; }
+    .share-download { margin-top: 8px; width: 100%; }
     @media (max-width: 480px) {
       .panel { padding: 14px; }
     }
@@ -357,6 +363,16 @@
     </div>
 
     <div class="panel bg-light" id="resultPanel">
+      <section class="share-settings" aria-label="点图跳转设置">
+        <div class="row">
+          <label class="field" for="share-url">点图打开的网址（选填）
+            <input type="url" id="share-url" placeholder="https://…" aria-describedby="share-help">
+          </label>
+          <button class="btn-secondary" id="share-genshin" type="button">使用原神下载页</button>
+        </div>
+        <p class="tips" id="share-help">用每张图下方的「下载点击跳转页」导出 HTML。把 HTML 发给别人，用浏览器打开后就能点图跳转。微信表情和单独的 GIF 文件只能播放动图。<a href="share-example.html">查看点图跳转示例</a></p>
+        <p class="tips" id="share-status" role="status"></p>
+      </section>
       <div class="bg-switcher">
         <span>预览背景：</span>
         <span class="bg-dot active" data-bg="bg-light" style="background:#ebebeb;" title="微信浅色模式"></span>
@@ -844,10 +860,11 @@
           const card = document.createElement("div");
           card.className = "gif-card";
 
-          const stage = document.createElement("div");
+          const stage = document.createElement("a");
           stage.className = "gif-stage";
           stage.title = `点击下载 ${filename}`;
-          stage.addEventListener("click", () => triggerDownload(url, filename));
+          stage.href = url;
+          stage.download = filename;
 
           const img = document.createElement("img");
           img.src = url;
@@ -871,6 +888,7 @@
 
           card.appendChild(stage);
           card.appendChild(meta);
+          card.appendChild(window.gifShare.makeButton(blob, filename, line));
           gallery.appendChild(card);
         }
         const ms = Math.round(performance.now() - t0);

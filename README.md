@@ -1,6 +1,6 @@
 # 柠檬糖水烧心曲
 
-个人开源软件发布总站。打开[首页](index.html)浏览在线应用、开源项目和更新记录。
+个人开源软件发布总站。打开[首页](index.html)浏览在线应用、开源项目和更新记录。也可以按年份浏览[网站历史](history/index.html)。
 
 ## 在线应用
 
@@ -40,6 +40,8 @@
 
 点击预览下载 GIF。默认大小为 240×240，启用裁剪留白后会缩短画布高度。
 
+要分享能点击跳转的动图，填写网址，再点图下方的「下载点击跳转页」。HTML 文件已经包含动图，可以发给别人用浏览器打开。发布到网页后，也可以直接分享该网页的网址。把 GIF 单独发成微信表情时，它只能播放。[点图跳转示例](apps/shaoxin-gif-generator/share-example.html)
+
 ## 表情包生成器 Python 版
 
 命令行支持纯色脉冲、爆闪和抖动，桌面窗口可生成默认的红色脉冲表情。三种渐变在网页版使用。
@@ -60,7 +62,9 @@ Python 版需要 Pillow、NumPy 和中文字体。桌面窗口还需要 Tkinter�
 
 ## 静态网站
 
-发布根目录的 `index.html`、`assets/`、`apps/` 中的网页和 `projects/`，保留它们的相对位置。网页和表情包生成器可以离线打开，不需要构建服务。
+发布根目录的 `index.html`、`assets/`、`apps/`、`projects/` 和 `history/`，保留它们的相对位置。服务器分发预先写好的 HTML、CSS、JavaScript 和素材，工具在浏览器里运行，无需构建服务。
+
+昼夜主题和逆天素材库里主动保存的条目会留在当前浏览器。表情包输入内容和临时生成结果刷新后重置，下载的文件保存在本地。网站没有账号操作历史与跨设备同步。素材库可以导出 JSON 备份，再到另一设备导入。
 
 PDF 页码对照在选中 PDF 时加载随站点发布的 [pdf-lib 1.17.1](https://www.npmjs.com/package/pdf-lib/v/1.17.1)。 [MIT 许可证](apps/pdf-page-map/vendor/LICENSE.md) · [依赖许可](apps/pdf-page-map/vendor/THIRD-PARTY-NOTICES.txt)
 
