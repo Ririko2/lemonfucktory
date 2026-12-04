@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="assets/site.css">
   <link rel="stylesheet" href="history/history.css">
   <script src="assets/theme.js"></script>
+  <script src="history/history.js" defer></script>
+  <script src="assets/essay-interactions.js" defer></script>
 </head>
 <body>
   <div id="scene" aria-hidden="true"></div>
@@ -21,7 +23,7 @@
     <nav aria-label="总站导航">
       <a href="#history">网站历史</a>
       <a href="#apps">在线应用</a>
-      <a href="#essays">烧心小作文</a>
+      <a href="#essays">先疯讲唐</a>
       <a href="#projects">开源项目</a>
       <a href="#about">本站介绍</a>
       <a href="#updates">更新记录</a>
@@ -43,17 +45,24 @@
         <div class="history-heading">
           <h2 id="history-title">网站历史</h2>
           <div class="history-tools">
-            <a data-history-egg href="https://ys.mihoyo.com/main/" target="_blank" rel="noreferrer">查看摘要</a>
-            <a data-history-egg href="https://www.yuzu-soft.com/products/senren/" target="_blank" rel="noreferrer">打印年表</a>
+            <a data-history-egg="summary" href="https://ys.mihoyo.com/main/" target="_blank" rel="noreferrer">查看摘要</a>
+            <a data-history-egg="print" href="https://www.yuzu-soft.com/products/senren/" target="_blank" rel="noreferrer">打印年表</a>
           </div>
         </div>
-        <a class="history-corner" data-history-egg href="https://www.yuzu-soft.com/products/senren/" target="_blank" rel="noreferrer" aria-label="页角标记"></a>
+        <a class="history-corner" data-history-egg="corner" href="https://www.yuzu-soft.com/products/senren/" target="_blank" rel="noreferrer" aria-label="页角标记"></a>
+        <div class="history-views" role="group" aria-label="时间线样式" hidden>
+          <button type="button" data-history-view="vertical" aria-pressed="true">纵向年表</button>
+          <button type="button" data-history-view="alternating" aria-pressed="false">左右交错</button>
+          <button type="button" data-history-view="gallery" aria-pressed="false">图文卡片</button>
+          <button type="button" data-history-view="newspaper" aria-pressed="false">报纸头版</button>
+          <button type="button" data-history-view="arcade" aria-pressed="false">霓虹街机</button>
+          <button type="button" data-history-view="terminal" aria-pressed="false">故障终端</button>
+          <span data-history-egg-count role="status"></span>
+        </div>
       </header>
       <nav class="history-years" aria-label="按年份跳转">
         <a href="#year-2006">2006</a>
-        <a href="#year-2013">2013</a>
         <a href="#year-2016">2016</a>
-        <a href="#year-2017">2017</a>
         <a href="#year-2018">2018</a>
         <a href="#year-2019">2019</a>
         <a href="#year-2020">2020</a>
@@ -62,10 +71,13 @@
         <a href="#year-2023">2023</a>
         <a href="#year-2024">2024</a>
         <a href="#year-2025">2025</a>
-        <a href="#year-2026">2026</a>
       </nav>
 
       <div class="history-timeline">
+        <div class="history-masthead" hidden>
+          <strong></strong>
+          <p></p>
+        </div>
         <section class="history-year" aria-labelledby="year-2006">
           <h3 id="year-2006">2006 年</h3>
           <ol>
@@ -74,26 +86,11 @@
                 <div class="history-copy">
                   <time datetime="2006-08-24">2006-08-24</time>
                   <h4>冥王星被划为矮行星</h4>
-                  <p>国际天文学联合会通过行星定义，太阳系的行星名单缩减到八个。冥王星照常沿原轨道工作，只是以后不用参加行星周会。</p>
+                  <p>国际天文学联合会通过新的行星定义，太阳系的行星名单缩减到八个。冥王星照常沿原轨道工作，只是以后不用参加行星周会。按说省下来的时间够干很多事，可它绕一圈要两百多年，等它回来，会议纪要换格式了。</p>
+                  <p>地理老师让大家把太阳系模型拆掉一颗。只有小组长反对，说泡沫球已经粘死了。教务处研究了一下午，决定保留实体、撤销标签，并要求下学期的学生见到这个球时装作没见过。</p>
                   <div class="history-sources"><a href="https://science.nasa.gov/dwarf-planets/pluto/">事件与配图来源</a></div>
                 </div>
-                <a data-history-egg href="https://ys.mihoyo.com/main/" target="_blank" rel="noreferrer"><img src="assets/history/pluto.webp" alt="新视野号拍摄的冥王星，表面有一片心形浅色区域" width="760" height="428" loading="lazy" decoding="async"></a>
-              </article>
-            </li>
-          </ol>
-        </section>
-        <section class="history-year" aria-labelledby="year-2013">
-          <h3 id="year-2013">2013 年</h3>
-          <ol>
-            <li class="history-entry">
-              <article class="history-card">
-                <div class="history-copy">
-                  <time datetime="2013-07-26">2013-07-26</time>
-                  <h4>《ナマイキデレーション》在日本发售</h4>
-                  <p>窗社推出首部作品。学园恋爱有了四条路线，至于周五能不能按时回家，仍然只有一条。</p>
-                  <div class="history-sources"><a href="https://madosoft.net/products">事件与配图来源</a></div>
-                </div>
-                <img src="assets/history/namaiki-declaration.webp" alt="《ナマイキデレーション》窗社宣传图" width="750" height="500" loading="lazy" decoding="async">
+                <a data-history-egg="pluto" href="https://ys.mihoyo.com/main/" target="_blank" rel="noreferrer"><img src="assets/history/pluto.webp" alt="新视野号拍摄的冥王星，表面有一片心形浅色区域" width="760" height="428" loading="lazy" decoding="async"></a>
               </article>
             </li>
           </ol>
@@ -106,7 +103,8 @@
                 <div class="history-copy">
                   <time datetime="2016-07-29">2016-07-29</time>
                   <h4>《千恋＊万花》在日本发售</h4>
-                  <p>柚子社发布《千恋＊万花》。朝武芳乃登场，神刀丛雨丸当场折断。按公司大事记的写法，这一步通常叫「<a class="history-inline-egg" data-history-egg href="https://www.yuzu-soft.com/products/senren/" target="_blank" rel="noreferrer">打破传统</a>」。</p>
+                  <p>柚子社发布《千恋＊万花》。朝武芳乃登场，神刀丛雨丸当场折断。按公司大事记的写法，这一步通常叫「<a class="history-inline-egg" data-history-egg="tradition" href="https://www.yuzu-soft.com/products/senren/" target="_blank" rel="noreferrer">打破传统</a>」。放在维修单上，第一步则是确认损坏前是否通电。</p>
+                  <p>假如穗织有个售后窗口，巫女拿着两截刀来问怎么填。柜台说同一件物品只能占一格，先合起来拍照。拍完以后柜台看了两眼，把工单退回去了。原因是从照片上看，刀是好的。</p>
                   <div class="history-sources"><a href="https://www.yuzu-soft.com/products/senren/spec.html">事件来源</a> · <a href="https://store.steampowered.com/app/1144400/">配图来源</a></div>
                 </div>
                 <img src="assets/history/senren.webp" alt="《千恋＊万花》宣传图，朝武芳乃等角色" width="460" height="215" loading="lazy" decoding="async">
@@ -117,26 +115,11 @@
                 <div class="history-copy">
                   <time datetime="2016-09-15">2016-09-15</time>
                   <h4>《女神异闻录5》在日本发售</h4>
-                  <p>Atlus 发布 PS3 和 PS4 版。心之怪盗团正式开展业务，在未招一位项目经理的情况下，实现了<a class="history-inline-egg" data-history-egg href="https://ys.mihoyo.com/main/" target="_blank" rel="noreferrer">按日历交付</a>。</p>
+                  <p>Atlus 发布 PS3 和 PS4 版。心之怪盗团正式开展业务，在未招一位项目经理的情况下，实现了<a class="history-inline-egg" data-history-egg="delivery" href="https://ys.mihoyo.com/main/" target="_blank" rel="noreferrer">按日历交付</a>。他们提前发预告信，把时间和要办的事都写在纸上。目标收到之后，甚至知道这封信是写给自己的。</p>
+                  <p>换到群里，同一件事先后发了五次「最后提醒」。有人把第一页截下来当日程，有人给第五条点了赞，直到第六条才有人肯把截止时间写出来。对方读完问，还有谁没收到？全群沉默，因为没收到的人确实不在这个群里。</p>
                   <div class="history-sources"><a href="https://persona5.jp/">事件与配图来源</a></div>
                 </div>
                 <img src="assets/history/persona-5.webp" alt="《女神异闻录5》主视觉，怪盗团与红色标识" width="760" height="399" loading="lazy" decoding="async">
-              </article>
-            </li>
-          </ol>
-        </section>
-        <section class="history-year" aria-labelledby="year-2017">
-          <h3 id="year-2017">2017 年</h3>
-          <ol>
-            <li class="history-entry">
-              <article class="history-card">
-                <div class="history-copy">
-                  <time datetime="2017-08-25">2017-08-25</time>
-                  <h4>《任性 High Spec OC》在日本发售</h4>
-                  <p>窗社给四位女主补了后日谈，也给部分配角加了路线。原项目已经结项，结果配角拿着需求单回来了。</p>
-                  <div class="history-sources"><a href="https://madosoft.net/products">事件与配图来源</a></div>
-                </div>
-                <img src="assets/history/wagamama-high-spec-oc.webp" alt="《任性 High Spec OC》窗社宣传图" width="750" height="500" loading="lazy" decoding="async">
               </article>
             </li>
           </ol>
@@ -149,7 +132,8 @@
                 <div class="history-copy">
                   <time datetime="2018-03-30">2018-03-30</time>
                   <h4>《RIDDLE JOKER》在日本发售</h4>
-                  <p>柚子社发布《RIDDLE JOKER》。秘密特工以学生身份进入学园。由此解决了两个部门共用一套校服的问题。</p>
+                  <p>柚子社发布《RIDDLE JOKER》。秘密特工以学生身份进入学园。校服领取处没有问为什么他一人兼两个部门，只让他选一个领用理由。他想了一会，填了「到校」。</p>
+                  <p>秘密任务进展顺利，直到教务处发现他在潜入期间缺了一节课。负责请假的老师让他补一份证明，要求写清去哪了、跟谁在一起、做了什么。表格最后一栏是「保密事项」，旁边的小字要求填写完整，空白视为无故缺席。</p>
                   <div class="history-sources"><a href="https://www.yuzu-soft.com/products/riddle/spec.html">事件来源</a> · <a href="https://store.steampowered.com/app/1277930/">配图来源</a></div>
                 </div>
                 <img src="assets/history/riddle-joker.webp" alt="《RIDDLE JOKER》Steam 宣传横幅" width="460" height="215" loading="lazy" decoding="async">
@@ -160,7 +144,8 @@
                 <div class="history-copy">
                   <time datetime="2018-09-28">2018-09-28</time>
                   <h4>《树莓立方体》在日本发售</h4>
-                  <p>窗社推出《树莓立方体》。主角决定一天做一件好事。这条规定写进周报以后，星期一成了最难凑的一天。</p>
+                  <p>窗社推出《树莓立方体》。主角决定一天做一件好事。周一他拣到一张饭卡，跑了三层楼交回去。对方连声道谢，过了两小时又回来了一趟，问这件好事能不能登记成两件，因为他也帮主角跑了一次楼。</p>
+                  <p>老师说，为防重复计算，同一张饭卡一天只对应一件好事。两个人在楼梯口谦让了五分钟，最后一致同意今天谁也别写周报。第二天，第三个人在同一层楼拣到了这张饭卡。</p>
                   <div class="history-sources"><a href="https://madosoft.net/products">事件与配图来源</a></div>
                 </div>
                 <img src="assets/history/raspberry-cube.webp" alt="《树莓立方体》窗社宣传图，四位女主角并排站在一起" width="750" height="500" loading="lazy" decoding="async">
@@ -174,9 +159,22 @@
             <li class="history-entry">
               <article class="history-card">
                 <div class="history-copy">
+                  <time datetime="2019-07-26">2019-07-26</time>
+                  <h4>《恋愛、借りちゃいました》在日本发售</h4>
+                  <p>ASa Project 推出《恋愛、借りちゃいました》PC 原版。新海幸为了攒学费，报名做出租临时工，接到的活包括假扮男友、朋友和哥哥。假扮朋友那单最省事，两人在便利店门口站了十分钟，谁也没想好说什么。客户觉得挺像真的，到点就签了字。</p>
+                  <p>月底对账，这笔「朋友费」因为缺少友情凭证被退了回来。新海幸请客户来作证，客户翻出价目表，问他这十分钟算谁租谁。财务当天就批了这笔作证费，因为这回有收据。</p>
+                  <div class="history-sources"><a href="https://www.asa-pro.com/koikari/">事件与配图来源</a> · <a href="https://www.asa-pro.com/koikari/story.html">剧情简介</a></div>
+                </div>
+                <img src="assets/history/koikari.webp" alt="《恋愛、借りちゃいました》ASa Project 原版宣传图，画有五位女主角和 7 月 26 日发售字样" width="750" height="394" loading="lazy" decoding="async">
+              </article>
+            </li>
+            <li class="history-entry">
+              <article class="history-card">
+                <div class="history-copy">
                   <time datetime="2019-10-31">2019-10-31</time>
                   <h4>《女神异闻录5 皇家版》在日本发售</h4>
-                  <p>Atlus 发布 PS4 版，新增角色与第三学期。同一天也是万圣节。对高中生来说，第三学期显然更吓人。</p>
+                  <p>Atlus 发布《女神异闻录5 皇家版》PS4 版，新增角色与第三学期。发售日刚好是万圣节。群里有人套着南瓜头说要给所有人一个惊吓，教务处摘下头套，发了一张新课表。</p>
+                  <p>最先到校的同学手里还捏着原版的毕业照。他去问能不能先把照片领了再回来上课。老师让他等等，说下学期照片要重拍，脸不用换，日期换一下就行。</p>
                   <div class="history-sources"><a href="https://p5r.jp/">事件来源</a> · <a href="https://store.steampowered.com/app/1687950/">配图来源</a></div>
                 </div>
                 <img src="assets/history/persona-5-royal.webp" alt="《女神异闻录5 皇家版》Steam 宣传横幅" width="460" height="215" loading="lazy" decoding="async">
@@ -187,7 +185,8 @@
                 <div class="history-copy">
                   <time datetime="2019-12-20">2019-12-20</time>
                   <h4>《星光咖啡馆与死神之蝶》在日本发售</h4>
-                  <p>柚子社发布《星光咖啡馆与死神之蝶》。主角死后回到早上，并去咖啡馆帮忙。该案例证明，死一次也未必能免除排班。</p>
+                  <p>柚子社发布《星光咖啡馆与死神之蝶》。主角死后回到早上，并去咖啡馆帮忙。店里那台收银机显然没跟着回去。它记得第一杯咖啡的订单，也记得第二次来上班的人还没打卡。</p>
+                  <p>月底对账，营业额多了一杯拿铁，工时少了一个上午。店长在找零袋里多塞了一枚硬币，说这是他第一次见到有人活着回来追薪，请他下次尽量在交班以后再死。</p>
                   <div class="history-sources"><a href="https://www.yuzu-soft.com/products/stella/">事件与配图来源</a></div>
                 </div>
                 <img src="assets/history/cafe-stella.webp" alt="《星光咖啡馆与死神之蝶》柚子社宣传图" width="600" height="315" loading="lazy" decoding="async">
@@ -203,7 +202,8 @@
                 <div class="history-copy">
                   <time datetime="2020-06-13">2020-06-13</time>
                   <h4>《女神异闻录4 黄金版》登陆 Steam</h4>
-                  <p>调查队进入电视的故事来到电脑。此前阻挡玩家的是硬件平台，此后阻挡玩家的是「入库了但还没玩」。</p>
+                  <p>《女神异闻录4 黄金版》登陆 Steam，调查队进入电视的故事来到电脑。买下当天，有位玩家把游戏拖进「周末就玩」的收藏夹。下一个周末他又买了三款，便新建了一个「先玩这几款」。</p>
+                  <p>四年后他清理硬盘，终于点了一次启动。七分钟的游玩时长，三分钟在找手柄，两分钟在调中文，剩下两分钟在告诉群友这款游戏自己早就买了。现在他进了电视，群友还停在购物车。</p>
                   <div class="history-sources"><a href="https://store.steampowered.com/app/1113000/">事件与配图来源</a></div>
                 </div>
                 <img src="assets/history/persona-4-golden.webp" alt="《女神异闻录4 黄金版》Steam 宣传横幅" width="460" height="215" loading="lazy" decoding="async">
@@ -212,9 +212,22 @@
             <li class="history-entry">
               <article class="history-card">
                 <div class="history-copy">
+                  <time datetime="2020-08-28">2020-08-28</time>
+                  <h4>《かけぬけ★青春スパーキング！》在日本发售</h4>
+                  <p>SAGA PLANETS 推出《かけぬけ★青春スパーキング！》。主角一放学就去打工，同学们忙着拉他一起过青春。班会上老师让每个人交一份「我的青春」活动记录。他只有便利店的排班表，就把下午五点到晚上十点那几行用荧光笔涂了一遍。</p>
+                  <p>老师说排班表只能证明他上过班，还得有人证明那段时间他确实年轻过。店长给他盖了章，顺手把周六的班也排上，说五个小时不够写两页。下周老师通知他拿了奖，颁奖就在周六。店长说这个时间挺好，正好可以把请假条也当成活动记录交上去。</p>
+                  <div class="history-sources"><a href="https://sagapla.net/works/kakenuke/">事件来源</a> · <a href="https://sagapla.net/works/kakenuke/download.html">配图来源</a></div>
+                </div>
+                <img src="assets/history/kakenuke.webp" alt="《かけぬけ★青春スパーキング！》官方纪念插画，远野响对着镜头比剪刀手" width="200" height="125" loading="lazy" decoding="async">
+              </article>
+            </li>
+            <li class="history-entry">
+              <article class="history-card">
+                <div class="history-copy">
                   <time datetime="2020-09-25">2020-09-25</time>
                   <h4>《常轨脱离 Creative》在日本发售</h4>
-                  <p>窗社让和泉智宏靠抽签当上学生会长，再请几位不常到校的同学来帮忙。人事流程只花了一次抽签，凑齐开会的人花了整部游戏。</p>
+                  <p>窗社让和泉智宏靠抽签当上学生会长，再请几位不常到校的同学来帮忙。第一次约开会，群投票给出了五个空档，大家每个人都认领了一个，整个日历被涂得非常充实。</p>
+                  <p>会长花了一晚上找交集，最后在空教室里开完了会。会议纪要写「到场一人」，随后有人在群里指出，教室门口贴着两张海报，按在场人数应该算三。会上最容易凑齐的几位成员决定暂时贴在墙上。</p>
                   <div class="history-sources"><a href="https://madosoft.net/hamidashi/product/">事件与配图来源</a></div>
                 </div>
                 <img src="assets/history/hamidashi-creative.webp" alt="《常轨脱离 Creative》官方主视觉，四位女主角和游戏标识" width="760" height="399" loading="lazy" decoding="async">
@@ -224,8 +237,9 @@
               <article class="history-card">
                 <div class="history-copy">
                   <time datetime="2020-09-28">2020-09-28</time>
-                  <h4>《原神》开启全球公测：<a class="history-emphasis history-inline-egg" data-history-egg href="https://ys.mihoyo.com/main/" target="_blank" rel="noreferrer"><span class="visually-hidden">黑暗降临</span><picture aria-hidden="true"><source media="(prefers-reduced-motion: reduce)" srcset="assets/history/darkness.png"><img src="assets/history/darkness.gif" alt="" width="240" height="85" loading="lazy"></picture></a></h4>
-                  <p>提瓦特向多个平台开放。至此，出门找宝箱和回家给硬盘腾地方可以出现在同一张待办表上。</p>
+                  <h4>《原神》开启全球公测：<a class="history-emphasis history-inline-egg" data-history-egg="darkness" href="https://ys.mihoyo.com/main/" target="_blank" rel="noreferrer"><span class="visually-hidden">黑暗降临</span><picture aria-hidden="true"><source media="(prefers-reduced-motion: reduce)" srcset="assets/history/darkness.png"><img src="assets/history/darkness.gif" alt="" width="240" height="85" loading="lazy"></picture></a></h4>
+                  <p>《原神》向多个平台开放。有人下午刚进提瓦特，晚上就在现实里清仓。系统说还需要一点空间，他先删了两个旧压缩包，接着把「课程资料」和「确实以后会用」一起拖进回收站。</p>
+                  <p>第二次安装仍然提示空间不足。他以为回收站是本机的流放地，东西送到就算走了。等真正清空，盘符终于绿了。群里此时发来一条消息，请交刚才那个压缩包里的实验报告。</p>
                   <div class="history-sources"><a href="https://blog.playstation.com/2020/08/28/genshin-impact-hits-ps4-september-28-bonuses-for-pre-orders-and-ps-players-detailed/">事件与配图来源</a></div>
                 </div>
                 <img src="assets/history/genshin-launch.webp" alt="《原神》2020 年首发宣传图" width="760" height="428" loading="lazy" decoding="async">
@@ -241,7 +255,8 @@
                 <div class="history-copy">
                   <time datetime="2021-07-21">2021-07-21</time>
                   <h4>《原神》2.0 开放稻妻</h4>
-                  <p>旅行者渡海前往稻妻。雷电成为当地基础设施的一部分，建议在填写用电申请前先确认自己是不是雷元素。</p>
+                  <p>《原神》2.0 开放稻妻，旅行者渡海前往雷元素的国度。刚上岸先找旅店。店家说房间插座用了当地供电，登记时翻到「用电功率」那一栏，给他借了一支特别长的笔。</p>
+                  <p>旅客半夜被雷声惊醒，准备去柜台反映停电，一开门全岛都亮了半秒。店家第二天坚持说电一直有，投诉是照明时间短。旅客把房卡放下，说主要是这边的墙壁也会亮，睡起来有点像在室外。</p>
                   <div class="history-sources"><a href="https://blog.playstation.com/2021/07/09/genshin-impact-version-2-0-all-about-inazuma/">事件与配图来源</a></div>
                 </div>
                 <img src="assets/history/genshin-inazuma.webp" alt="《原神》2.0 稻妻宣传图" width="760" height="428" loading="lazy" decoding="async">
@@ -255,9 +270,22 @@
             <li class="history-entry">
               <article class="history-card">
                 <div class="history-copy">
+                  <time datetime="2022-05-27">2022-05-27</time>
+                  <h4>《AMBITIOUS MISSION》在日本发售</h4>
+                  <p>SAGA PLANETS 推出怪盗题材的《AMBITIOUS MISSION》。怪盗按惯例寄出预告函，失主趁午休跑到失物招领处，把函和还戴在手上的戒指一起亮给窗口看。窗口读完预告函，问他东西在哪儿。失主指了指手，窗口说麻烦丢了再来。</p>
+                  <p>失主怕第二天没空，索性把戒指摘下来交了。柜员让他填表，他在「拾得人」那一栏照着预告函抄了怪盗的名字。到了晚上，怪盗按计划翻进窗户，首饰盒里只剩一张认领单。她的名字已经写好了，柜台周末休息。</p>
+                  <div class="history-sources"><a href="https://sagapla.net/works/ambitious/">事件来源</a> · <a href="https://sagapla.net/works/ambitious/#graphic">配图来源</a></div>
+                </div>
+                <img src="assets/history/ambitious-mission.webp" alt="《AMBITIOUS MISSION》官网公开的游戏场景图，粉发角色抱住身前的人" width="400" height="300" loading="lazy" decoding="async">
+              </article>
+            </li>
+            <li class="history-entry">
+              <article class="history-card">
+                <div class="history-copy">
                   <time datetime="2022-07-11">2022-07-11</time>
                   <h4>韦布空间望远镜公布首张深空图</h4>
-                  <p>NASA 公布韦布首张深空图。镜头对准一块约等于伸直手臂时一粒沙大小的天空，结果拍出了成千上万个星系。下次有人说「就这点范围」，此图可以附在需求单上。</p>
+                  <p>NASA 公布韦布首张深空图。镜头对准一块约等于伸直手臂时一粒沙大小的天空，结果拍出了成千上万个星系。项目群里有人说「就截这么大一块，可以发原图给我吗」。</p>
+                  <p>文件发过去以后，他又说图里有几颗星挡住了重点，能不能都圈出来，并把说明改成一句话。写说明的人盯着屏幕想了半天，最后回了句「这一块里东西很多」。对方已读，问能不能再简明一点。</p>
                   <div class="history-sources"><a href="https://science.nasa.gov/missions/webb/nasas-webb-delivers-deepest-infrared-image-of-universe-yet/">事件与配图来源</a></div>
                 </div>
                 <img src="assets/history/webb.webp" alt="韦布空间望远镜拍摄的星系团 SMACS 0723 深空图" width="490" height="500" loading="lazy" decoding="async">
@@ -268,7 +296,8 @@
                 <div class="history-copy">
                   <time datetime="2022-08-24">2022-08-24</time>
                   <h4>《原神》3.0 开放须弥</h4>
-                  <p>须弥开放，草元素加入战斗体系。项目至此实现了群里每个人都能发一句「草」，且其中一部分人有明确的战术意图。</p>
+                  <p>《原神》3.0 开放须弥，草元素加入战斗体系。群里第一次转发测试录像，四个人同时发了「草」。带队的人非常欣慰，认为大家已经能在一秒内完成元素沟通。</p>
+                  <p>复盘时才发现，一位在报元素，另一位按错了键又不想补两个字，剩下两位已经被怪击飞。主持人把四句话全部标成「收到」，下一次他们配合默契，每个人都先等别人发草。</p>
                   <div class="history-sources"><a href="https://www.bilibili.com/video/BV19a411P7zk/">事件与配图来源</a></div>
                 </div>
                 <img src="assets/history/genshin-sumeru.webp" alt="《原神》3.0 须弥宣传图" width="760" height="475" loading="lazy" decoding="async">
@@ -279,7 +308,8 @@
                 <div class="history-copy">
                   <time datetime="2022-11-25">2022-11-25</time>
                   <h4>《常轨脱离 Creative 凸》在日本发售</h4>
-                  <p>窗社给本篇补上后日谈，并加入龙闲天梨的路线。上一届学生会都交接过了，旧群还是得留着，通知发到新群她看不见。</p>
+                  <p>窗社给《常轨脱离 Creative》补上后日谈，并加入龙闲天梨的路线。上一届学生会都交接过了，旧群还是得留着。请点开群文件，里面唯一有效的资料叫「进新群后再看」。</p>
+                  <p>有人照做，发现新群的入群问题是「请填写旧群公告里的验证码」。他想退回去找，手机已经弹出旧群解散通知。等这一届的人把两个群重新建完，上一届的同学还在用当面传话，效率暂时领先。</p>
                   <div class="history-sources"><a href="https://madosoft.net/totsu/product/">事件与配图来源</a></div>
                 </div>
                 <img src="assets/history/hamidashi-creative-totsu.webp" alt="《常轨脱离 Creative 凸》官方主视觉，五位女主角和游戏标识" width="760" height="428" loading="lazy" decoding="async">
@@ -295,7 +325,8 @@
                 <div class="history-copy">
                   <time datetime="2023-04-28">2023-04-28</time>
                   <h4>《天使☆嚣嚣 RE-BOOT!》在日本发售</h4>
-                  <p>柚子社发布《天使☆嚣嚣 RE-BOOT!》。主角恢复前世记忆。在通常的项目交接中，能恢复上周开会的记忆就已经够用了。</p>
+                  <p>柚子社发布《天使☆嚣嚣 RE-BOOT!》，主角恢复前世记忆。假如前世档案也归现在的账号管，找回时大概会被问，上一次设置密码时，你所在的三界是哪一个？</p>
+                  <p>他能说出当时的人和事，连哪位军师手里拿着什么都记得。系统判定回答过于详细，要求提供一项只属于今生的记录。他想了半天，实在回忆不出上周那个会到底开来干什么。</p>
                   <div class="history-sources"><a href="https://www.yuzu-soft.com/products/ten_sz/index.html">事件与配图来源</a></div>
                 </div>
                 <img src="assets/history/angelic-chaos.webp" alt="《天使☆嚣嚣 RE-BOOT!》柚子社宣传图" width="600" height="315" loading="lazy" decoding="async">
@@ -306,7 +337,8 @@
                 <div class="history-copy">
                   <time datetime="2023-08-16">2023-08-16</time>
                   <h4>《原神》4.0 开放枫丹</h4>
-                  <p>枫丹引入水下探索，玩家可以潜入水里。从此「项目在水下」也可以是客观的地理说明。</p>
+                  <p>《原神》4.0 开放枫丹，水下也成了能直接探索的地方。验收时有人拍了一张气泡飘向天花板的截图，问这个场景是不是上下颠倒了。制作组请他先分清上方那条灰线究竟是天花板还是水面。</p>
+                  <p>他拖动画面，发现房间顶上游过一群鱼，立刻把工单优先级提到最高。收到回复说，鱼按时到了，你的角色才在错误的楼层。他这才想起自己填写的验收地点是「一楼」，表里从没给过负一层的选项。</p>
                   <div class="history-sources"><a href="https://blog.playstation.com/2023/08/04/genshin-impact-version-4-0-launches-august-16-first-details/">事件与配图来源</a></div>
                 </div>
                 <img src="assets/history/genshin-fontaine.webp" alt="《原神》4.0 枫丹宣传图" width="760" height="428" loading="lazy" decoding="async">
@@ -322,7 +354,8 @@
                 <div class="history-copy">
                   <time datetime="2024-02-02">2024-02-02</time>
                   <h4>《女神异闻录3 Reload》发售</h4>
-                  <p>Atlus 推出重制版，影时间继续发生在午夜。原本没人知道的第 25 个小时，经过重制，依然没有计入工时。</p>
+                  <p>Atlus 推出《女神异闻录3 Reload》，午夜的影时间也被重制了。一位学生打算把一天多出来的那个小时记在值班表上。进去是 00:00，出来也是 00:00，门卫说他只开过一次门。</p>
+                  <p>他去申请补登，系统让他选当天、次日或历史补录。老师实在没见过这种情况，让他把那一个小时借到第二天先填上。他填完准备回宿舍，一抬头又是午夜，欠学校的工时开始按天滚动。</p>
                   <div class="history-sources"><a href="https://p3re.jp/">事件与配图来源</a></div>
                 </div>
                 <img src="assets/history/persona-3-reload.webp" alt="《女神异闻录3 Reload》官方主视觉" width="760" height="399" loading="lazy" decoding="async">
@@ -331,12 +364,37 @@
             <li class="history-entry">
               <article class="history-card">
                 <div class="history-copy">
+                  <time datetime="2024-07-26">2024-07-26</time>
+                  <h4>《セレクトオブリージュ》PC 原版在日本发售</h4>
+                  <p>窗社推出《セレクトオブリージュ》。布波脳凪拿到一年只有一张的入学邀请，从贫民窟进了樱元学园。照招生简章的写法，出身不限。照报到系统的写法，家庭住址必须在下拉列表里。</p>
+                  <p>他给教务处看邀请函。老师核对了公章，帮他选了「其他」，又从抽屉里拿出一张表，让他回原籍盖章。他问原籍就是下拉列表里没有的那个地方吗？老师说对，你盖回来我们就知道该加哪一项了。</p>
+                  <div class="history-sources"><a href="https://selectoblige.com/product/">发售日期</a> · <a href="https://selectoblige.com/story/">故事设定</a> · <a href="https://madosoft.net/products">配图来源</a></div>
+                </div>
+                <img src="assets/history/select-oblige.webp" alt="《セレクトオブリージュ》PC 原版宣传图，四位女主角与游戏标志" width="750" height="500" loading="lazy" decoding="async">
+              </article>
+            </li>
+            <li class="history-entry">
+              <article class="history-card">
+                <div class="history-copy">
                   <time datetime="2024-08-28">2024-08-28</time>
                   <h4>《原神》5.0 开放纳塔</h4>
-                  <p>纳塔开放，玩家可以借助当地的龙探索。跨区通勤终于有了办法，离开工位依然要在群里说一声。</p>
+                  <p>《原神》5.0 开放纳塔，玩家可以借助当地的龙探索。某位旅客搭龙穿过山谷，全程只花七分钟，剩下两小时都在研究怎么报销这趟路。表上有火车、飞机、轮船，还有一个小得写不下字的「其他」。</p>
+                  <p>财务说选其他可以，得附上乘车凭证。他交了一张合影，龙看起来比他还像出差人员。第二天报销被打回，备注写得很具体。龙有两只翅膀，照片里只能看见一只，无法确认乘坐的是同一条。</p>
                   <div class="history-sources"><a href="https://blog.playstation.com/2024/08/16/genshin-impact-welcomes-the-sixth-major-nation-of-teyvat-with-version-5-0-going-live-august-28/">事件与配图来源</a></div>
                 </div>
                 <img src="assets/history/genshin-natlan.webp" alt="《原神》5.0 纳塔宣传图" width="760" height="428" loading="lazy" decoding="async">
+              </article>
+            </li>
+            <li class="history-entry" id="milk-frog">
+              <article class="history-card history-card-with-composite">
+                <div class="history-copy">
+                  <time datetime="2024-10-02T23:23">2024-10-02 23:23</time>
+                  <h4>奶蛙诞生</h4>
+                  <p>据网友溯源，用户「纲手［百豪］」在星野创建名为「奶龙」的智能体，用平台内置的 AI 生成头像。存下来的档案里，名字还是奶龙，头像已经长出了奶蛙那对绿眼睛。页面底部的创建时间是 10 月 2 日晚上 11 点 23 分。</p>
+                  <p>假如当时有人负责验收，他大概搜了下「奶龙」，见名字对得上，就把单子结了。后来全网都在呼叫奶家人，才有人回头翻那张交付单。角色名没填错，只是从这一天起，大家认角色都看附件。</p>
+                  <div class="history-sources"><a href="https://www.bilibili.com/video/BV1ndMk65EwM/?t=12">星野档案截图与时间 · 看仙碎</a> · <a href="https://user.guancha.cn/main/content?id=1732088">起源报道与大笑配图</a></div>
+                </div>
+                <img class="history-composite" src="assets/history/milk-frog.webp" alt="左侧是捧腹大笑的奶蛙，右侧是星野的奶龙智能体档案节选，显示创建时间为 2024 年 10 月 2 日 23:23" width="786" height="300" loading="lazy" decoding="async">
               </article>
             </li>
           </ol>
@@ -349,7 +407,8 @@
                 <div class="history-copy">
                   <time datetime="2025-04-25">2025-04-25</time>
                   <h4>《常轨脱离 Creative Re:Re:call》在日本发售</h4>
-                  <p>窗社给本篇里的「反派大小姐」莉莉子单独做了一条路线。她当年排不进日程，五年后拿到了一整部作品，原工单顺手被标成了「无需修改」。</p>
+                  <p>窗社给本篇里的「反派大小姐」莉莉子做了一整条新路线。她五年前的排期底下还压着一张便签，上面让她先等女主说完。五年后便签原样贴回了桌角，只是排队等她说完的人变多了。</p>
+                  <p>录音收工后，组里想把旧工单关了，给她递来一支笔让她签「已处理」。她签好自己的名字，又在下面加了一行，请把五年前的回复打印出来，我准备在续作里逐字读一遍。</p>
                   <div class="history-sources"><a href="https://madosoft.net/rerecall/">事件来源</a> · <a href="https://madosoft.net/products">配图来源</a></div>
                 </div>
                 <img src="assets/history/hamidashi-creative-rerecall.webp" alt="《常轨脱离 Creative Re:Re:call》窗社宣传图，莉莉子" width="750" height="500" loading="lazy" decoding="async">
@@ -360,7 +419,8 @@
                 <div class="history-copy">
                   <time datetime="2025-09-10">2025-09-10</time>
                   <h4>《原神》「月之一」开放挪德卡莱</h4>
-                  <p>旅行者来到挪德卡莱，元素反应开始有月亮的份。以后周会上问「这事跟谁有关」，可以理直气壮地把月亮抄送进来。</p>
+                  <p>《原神》「月之一」开放挪德卡莱，月亮这次也有了战斗职责。发生反应时大家都抬头看它，发生问题时大家决定还是先把它加进群，省得每次转述还要解释一次潮汐。</p>
+                  <p>第一次会议月亮来了一半，群里问另一半能不能把麦打开。第二次月亮只剩一道边。第三次全体终于同意延期到十五，排期表的「参会人数」那一栏始终写着一个四舍五入。</p>
                   <div class="history-sources"><a href="https://blog.playstation.com/2025/08/29/genshin-impact-version-luna-i-song-of-the-welkin-moon-segue-launches-september-10/">事件与配图来源</a></div>
                 </div>
                 <img src="assets/history/genshin-nod-krai.webp" alt="《原神》挪德卡莱版本主视觉" width="760" height="428" loading="lazy" decoding="async">
@@ -371,7 +431,8 @@
                 <div class="history-copy">
                   <time datetime="2025-09-26">2025-09-26</time>
                   <h4>《橘光柠水随想曲》在日本发售</h4>
-                  <p>柚子社推出以乐队为题材的新作。排练室终于约到了，贝斯手在赶稿，鼓手明早有课，剩下到场的人先研究了一下怎么取消预约。</p>
+                  <p>柚子社发布乐队题材的《橘光柠水随想曲》。排练室终于约到了，贝斯手在赶稿，鼓手明早有课，群里唯一每拍都到位的声音，是投票窗口又响了一次。</p>
+                  <p>好不容易等齐，发现预约只剩四分钟。前三分钟用来研究谁录视频，第四分钟楼管敲门。他问刚才谁在门口用指关节打了三下，大家说是鼓手。鼓手说，对，今天我的部分已经录完了。</p>
                   <div class="history-sources"><a href="https://www.yuzu-soft.com/products/lllj/">事件与配图来源</a></div>
                 </div>
                 <img src="assets/history/limelight-lemonade-jam.webp" alt="《橘光柠水随想曲》柚子社乐队主题宣传图" width="760" height="399" loading="lazy" decoding="async">
@@ -382,7 +443,8 @@
                 <div class="history-copy">
                   <time datetime="2025-10-22">2025-10-22</time>
                   <h4>《原神》「月之二」上线千星奇域</h4>
-                  <p>玩家可以自己做关卡，也可以进别人做的关卡。上线第一天，游戏的待办事项里多了一项由玩家自己指派的工作。</p>
+                  <p>《原神》「月之二」上线千星奇域，玩家可以做关卡，也可以进别人做的关卡。朋友发来邀请，说他做了个小图，过来玩五分钟就行。第一道门要求四个人同时踩开关，房间里只有你和他。</p>
+                  <p>他在语音里问你有没有看见另两个开关，随后把编辑权限交过来，说「你离得近，往左挪一下」。四十分钟后你终于走到终点，朋友站在门口问能不能再跑一遍，他忘了录你上一次是怎么修改关卡的。</p>
                   <div class="history-sources"><a href="https://blog.playstation.com/2025/10/10/genshin-impact-version-luna-ii-new-ugc-system-miliastra-wonderland-launches-oct-22/">事件与配图来源</a></div>
                 </div>
                 <img src="assets/history/genshin-miliastra.webp" alt="《原神》月之二版本主视觉" width="760" height="428" loading="lazy" decoding="async">
@@ -390,42 +452,23 @@
             </li>
           </ol>
         </section>
-        <section class="history-year" aria-labelledby="year-2026">
-          <h3 id="year-2026">2026 年</h3>
-          <ol>
-            <li class="history-entry">
-              <article class="history-card">
-                <div class="history-copy">
-                  <time datetime="2026-04-01">2026-04-01</time>
-                  <h4>阿耳忒弥斯二号发射</h4>
-                  <p>四名航天员搭乘猎户座飞船绕月飞行。任务于 4 月 10 日返回地球，群里那句「到家说一声」适用范围又扩大了一圈。</p>
-                  <div class="history-sources"><a href="https://www.nasa.gov/mission/artemis-ii/">事件与配图来源</a></div>
-                </div>
-                <img src="assets/history/artemis-ii.webp" alt="NASA 拍摄的阿耳忒弥斯二号火箭升空照片" width="760" height="464" loading="lazy" decoding="async">
-              </article>
-            </li>
-            <li class="history-entry">
-              <article class="history-card">
-                <div class="history-copy">
-                  <time datetime="2026-04-30">2026-04-30</time>
-                  <h4>《セレクトオブリージュ》登陆 Nintendo Switch</h4>
-                  <p>窗社的学园恋爱游戏推出 Switch 版。原本是坐在电脑前处理学园里的事，现在坐地铁也能继续处理学园里的事。</p>
-                  <div class="history-sources"><a href="https://madosoft.net/products">事件与配图来源</a></div>
-                </div>
-                <img src="assets/history/select-oblige-switch.webp" alt="《セレクトオブリージュ》Switch 版宣传图，标注发售日 2026 年 4 月 30 日" width="760" height="357" loading="lazy" decoding="async">
-              </article>
-            </li>
-          </ol>
-        </section>
       </div>
 
       <footer class="history-end">
-        <p>当然，以上的东西和我们的网站<a class="history-emphasis history-inline-egg" data-history-egg href="https://www.yuzu-soft.com/products/senren/" target="_blank" rel="noreferrer"><span class="visually-hidden">没有任何关系</span><picture aria-hidden="true"><source media="(prefers-reduced-motion: reduce)" srcset="assets/history/no-relation.png"><img src="assets/history/no-relation.gif" alt="" width="240" height="167" loading="lazy"></picture></a>。</p>
+        <p>当然，以上的东西和我们的网站<a class="history-emphasis history-inline-egg" data-history-egg="unrelated" href="https://www.yuzu-soft.com/products/senren/" target="_blank" rel="noreferrer"><span class="visually-hidden">没有任何关系</span><picture aria-hidden="true"><source media="(prefers-reduced-motion: reduce)" srcset="assets/history/no-relation.png"><img src="assets/history/no-relation.gif" alt="" width="240" height="167" loading="lazy"></picture></a>。</p>
         <div class="links">
+          <a href="#history">返回年表开头</a>
           <a href="#updates">查看本站更新记录</a>
           <a href="#apps">直达在线应用</a>
         </div>
       </footer>
+      <dialog class="history-dialog" aria-labelledby="history-note-title">
+        <h3 id="history-note-title"></h3>
+        <p></p>
+        <form method="dialog">
+          <button class="button" autofocus>回到年表</button>
+        </form>
+      </dialog>
     </section>
 
     <section id="apps" class="section" aria-labelledby="apps-title">
@@ -437,7 +480,7 @@
           </div>
           <div class="card-content">
             <h3>烧心闪烁表情包生成器</h3>
-            <p>一句「蛮不讲理」发出去像在客观陈述。加上渐变和闪烁，让它在同一个位置连说八遍。</p>
+            <p>群主说同一句话只许发一次。我发了一张「蛮不讲理」。它在原地换着颜色，把剩下七遍说完了。</p>
             <a class="button" href="apps/shaoxin-gif-generator/index.html">制作表情包</a>
           </div>
         </article>
@@ -453,12 +496,26 @@
         </article>
         <article class="card app-card">
           <div class="preview report-preview">
+            <div><strong>已转交当事人</strong><span>请当事人调查一下自己</span></div>
+          </div>
+          <div class="card-content">
+            <h3>匿名意见箱</h3>
+            <p>写匿名建议、投诉或举报，支持贴图和回复。记录保存在当前浏览器。</p>
+            <a class="button" href="apps/opinion-box/index.html">打开匿名意见箱</a>
+          </div>
+        </article>
+        <article class="card app-card">
+          <div class="preview report-preview">
             <div><strong>我在消息框门口缴物业费</strong><span>群聊催进度，关系熟再用</span></div>
           </div>
           <div class="card-content">
             <h3>逆天素材库</h3>
             <p>收藏小骚话、截图和表情包，给每条素材写上适用场景。可以直接取用，也能连给 AI 查找。</p>
-            <a class="button" href="apps/material-library/index.html">打开素材库</a>
+            <div class="links">
+              <a class="button" href="apps/material-library/index.html">打开素材库</a>
+              <a href="apps/material-library/index.html?collection=loan-refusal">反借钱素材</a>
+              <a href="apps/material-library/index.html?collection=gender-debate">反女拳素材</a>
+            </div>
           </div>
         </article>
         <article class="card app-card">
@@ -625,51 +682,102 @@
     </section>
 
     <section id="essays" class="section" aria-labelledby="essays-title">
-      <h2 id="essays-title">烧心小作文</h2>
-      <details class="essay">
+      <h2 id="essays-title">先疯讲唐</h2>
+      <p class="essay-intro">荒诞哲学与烧心小作文</p>
+      <p class="essay-interaction-note" hidden>互动记录保存在当前浏览器。</p>
+      <details class="essay" data-essay="frog-thinking">
+        <summary>《遇到困难我们要以奶蛙思维面对》</summary>
+        <p>黄头绿眼，捧腹大笑。一只黄桃罐头成精似的虚拟生物，自诞生以来，就令人忍俊不禁。</p>
+        <p>不过，笑话原本是开在奶蛙身上的。2024 年 10 月 2 日晚上十一点二十三分，星野上有了一个名叫「奶龙」的智能体。留存的截图里，名是龙，照片上两只绿眼睛瞪得溜圆。我们现在看见它要笑。当时假如有人坐在电脑前打算做一只奶龙，看见它多半要叹气。<a href="#milk-frog">星野档案截图</a></p>
+        <p>我们今天听见的笑声是后来配上去的，响起来像一头水牛。如果那天模型把奶龙的头、手、脚全画对了，我们现在能拿到的最好结果，也不过是又有一张奶龙。</p>
+        <p>《千恋＊万花》对这件事早有预演。有地将臣到穗织拔丛雨丸，原本只需给大家看看自己能不能拔出来。他一使劲，刀断了。围观者当天最有资格发表意见，因为他们看见了刀断。但围观者散场就能回家，将臣却还得留在剧情里，认识朝武芳乃，碰见丛雨。若他当场读档，只为证明自己有能力不折断一把刀，那年夏天他在穗织认识的人，基本上就只剩卖纪念品的了。</p>
+        <p>可见事情一发生，旁人只须判断你干得好不好，你却得在这个结果里接着过日子。窗社显然对此颇有经验。《常轨脱离 Creative》里的和泉智宏，抽个签就成了学生会长。我替他想过最省事的解法，建议当场把签吞了。转念一想，年级里众目睽睽，他从此又会多一项经历，成为第一个因销毁选票被大家记住的学生会长。这个职位到底还是没甩掉，还得喝水把纸送下去。</p>
+        <p>我本人对抽签的研究，主要在《原神》里完成。攒了许久的原石，点下那一下，金光一亮。金光亮起来的时候，我已经替当期角色排好了队伍，甚至想好了毕业后去哪张地图拍照。等七七站定，我才想起她也有未来。我有幸参与了她的，却暂时没能参与我原来设想的那个。</p>
+        <p>要是以奶蛙思维面对，倒可以先把七七领回去。不妨给她拍一张照。人家从那么远的地方来，被你当面叫了一声「歪了」，总该让她知道这趟是来干什么的。至于多出来的那套圣遗物，哪天群里有人问能不能借五十抽，你就发他看看，只说装备已经到货，人还在路上。</p>
+        <p>著名歌手阳见惠凪曾在她的歌曲《Be brand new》中唱道，「不确定的未来，就算担心，也于事无补呢。」我第一次听这句的时候，正在替一件三天后才会发生的事提前难受。我想她说得很有道理，又从头听了一遍。听到第三遍，忽然发现人家已经唱进了下一句，只有我一直负责把她送回这个令人担心的未来。</p>
+        <p>因此，学奶蛙还得留神一件事。表情包里那几秒可以一直重放，到了人身上，一口气笑完得松手。有回朋友的演示文档打不开，我给他发了只奶蛙，他让我赶紧把聊天记录往上翻，找找昨晚传过来的那一份。我一边翻一边替他笑，翻到了，打开一看，果然是他昨天嫌配色丑的那版。他说丑就丑吧，给我那份。那天他对自己的审美有了重大突破，主要表现为及时上台。</p>
+        <p>《星光咖啡馆与死神之蝶》里的高岭昂晴就很懂得接着过。时间倒回去，人总算有机会活下来，接下来照样得去咖啡馆上班。假如他天天拉住墨染希研究自己原定的死亡日期，我怀疑到午休都没人端得上一杯咖啡。所幸在座的客人对世界线要求不高，只希望那杯拿铁到自己桌上时还有点热气。换我当客人也一样，店员真能回到过去的话，请他先回去把我那杯改成少冰，宇宙的事可以晚一点再聊。</p>
+        <p>所以，既然有些事已经改不了了，为什么不戴上那副大笑的面具，抱住这个大胃袋，朝荒诞的世界笑一声呢？等笑到肚子疼，就去做手边那点还做得了的事。咖啡凉了可以热一下，刀断了可以把两截都捡起来。要是暂时无事可做，也可以打出「全网呼叫奶家人」，看谁闲到会第一个回你。</p>
+        <p>我昨晚就这么试了一次。群里半天没人吭声，最后有人拍了拍我，问我借一万块。我捧腹大笑，给他发了张奶蛙。过了一会儿他又问，笑完了没。他还在线等。</p>
+      </details>
+      <details class="essay" data-essay="static-site-response">
+        <summary>《关于本站是否属于静态网站的答复》</summary>
+        <p>昨天，意见箱收到一条投诉。来信人说，本站自称静态网站，可他打开表情包制作页以后，里面的字一直在动。</p>
+        <p>我们按来信所述操作，选择空间静态渐变后，「请勿闪烁」四字仍以 50 毫秒为间隔出现。经逐帧核对，每次出现的都是原来那四个字。来信反映的情况属实，本站的说明也属实。</p>
+        <p>为便于读者理解，我们把整改说明制成了 GIF。正文保持静止，只有「不再闪烁」四个字闪烁，以便读者找到整改的位置。</p>
+        <p><strong>阅读理解</strong>　假如把整改说明多播放一次，哪项数字会增加？</p>
+        <p>A. 意见箱收到的投诉数　B. 网站更新次数　C. 工作人员报告的整改次数</p>
+        <p>参考答案见下一帧。</p>
+      </details>
+      <details class="essay" data-essay="are-you-there">
         <summary>关于「在吗」之后失踪四十分钟的调查</summary>
         <p>十点零三分，有人问我在吗。我说在。十点零四分，我把写到一半的代码放下，把聊天框摆到正中间，准备迎接这件不适合在第一句话说出来的大事。</p>
         <p>十点四十三分，他问我能不能发一下昨天那张图。那张图就在群公告第一行。本人现已回到写到一半的代码面前，代码问我在吗，我决定明天再回它。</p>
       </details>
-      <details class="essay">
+      <details class="essay" data-essay="final-folder">
         <summary>《终版勿动》文件夹出土说明</summary>
         <p>下午三点，我们打开昨天的「终版勿动」，里面有两个文件夹。一个叫「先别发」，一个叫「可以发」。进入「可以发」以后还有一层「等我确认」，最后修改人是我，修改时间是凌晨两点零七分。</p>
         <p>问我确认了没有。我也想问凌晨两点的我。那个人临走只留下一张空白截图，文件名叫「看这里」。</p>
       </details>
-      <details class="essay">
+      <details class="essay" data-essay="last-two-words">
         <summary>「最后说两句」的时间核算</summary>
         <p>主持人说今天时间紧，最后说两句。第一句是「上次遗留的问题也带一下」，第二句是「这个大家挨个发表看法」。我看了一眼会议室，发现只要我们有一个人不发表看法，第二句就还活着。</p>
         <p>散会后账单出来了，八个人各超时一刻钟，加起来两个人时。有人问这两个人是谁。我说一个是刚刚说要去吃饭的你，另一个是还在干等你回消息的我。</p>
       </details>
-      <details class="essay">
+      <details class="essay" data-essay="friday-extension">
         <summary>关于把周五延期到周五的通知</summary>
         <p>通知原文只有一句「还是周五交」。群里每个人都点了赞，工程、测试和收件方分别理解成了今天、下周五和「等工程发了再说」。项目此前从未得到三个部门如此一致的赞同。</p>
         <p>经补充说明，新截止时间终于写到了年、月、日、时、分。有人问这个时间又是谁定的。是日历。它这次把周数也印在了旁边，有意见可以圈出来。</p>
       </details>
-      <details class="essay">
+      <details class="essay" data-essay="one-line-change">
         <summary>关于「只改了一行」的数量说明</summary>
         <p>财务问，为什么终版和真终版的付款金额不一样。我请修改人说明差异，他回「只改了一行」。我拉出对比，第一行少了一个零，第五行删了验收日期，第九行把「修改人」换成了我的名字。</p>
         <p>我说这里有三行。他说另外两行跟付款金额没关系。我问哪一行跟我有关系。他看了看第九行，说这部分你自己最清楚。</p>
         <p><a href="apps/text-compare/index.html">对比两版文本</a></p>
       </details>
-      <details class="essay">
+      <details class="essay" data-essay="pickup-code">
         <summary>关于报错截图连带交付取餐码的通知</summary>
         <p>下午一点半，群里问报错点哪里。我发了一张全屏截图。三分钟后收到四条回复：两个人说看到报错，一个说我表格第五行公式写反了，一个提醒我外卖已经被人取走。</p>
         <p>第二次我把图盖好，标了三个编号。群里终于有人顺着编号复现了。他回复说你这次截图很好，能不能把刚刚那个表格也完整截一下。</p>
         <p><a href="apps/screenshot-markup/index.html">打码和标注截图</a></p>
       </details>
-      <details class="essay">
+      <details class="essay" data-essay="handoff-receipt">
         <summary>关于退回问题一件的签收记录</summary>
         <p>上午九点，我把「谁能点发布」交给了小周。十点整，小周回「我收到的是咨询，发布还要问小陈」。他说的是我。中午十二点，我在群里收到一份完整的转交记录，从我的工位出发，途经三个工位，最终送达我的工位。附件一共四页。</p>
         <p>我问那谁来点发布。群里有人说，既然记录是你整理的，麻烦也把发布一起做了。下午五点我点下发布，系统显示没有权限。四页附件里只有我有权限改自己的名字。</p>
         <p><a href="apps/handoff-timeline/index.html">整理转交记录</a></p>
       </details>
-      <details class="essay">
+      <details class="essay" data-essay="pdf-page-four">
         <summary>关于全班打开同一份资料第 4 页的说明</summary>
         <p>老师说第 4 页有答案。坐第一排的人翻到了习题，坐第二排的人读起了译者序，老师共享屏幕上显示「本页留白」。当时已经有六个人开始抄，我看了一眼，大家抄的还不是同一份留白。</p>
         <p>课后群里统一用 PDF 页序。下次布置作业时，老师在「PDF 第 9 页」后补了一句「从封面起算」。有位同学问是哪一版封面。老师把题目截图发出来，全班这才发现，这题上周就做过了。</p>
         <p><a href="apps/pdf-page-map/index.html">查询对应页码</a></p>
       </details>
+      <template id="essay-interaction-template">
+        <div class="essay-interactions">
+          <div class="essay-actions">
+            <button type="button" class="essay-action" data-downvote title="点踩" aria-label="点踩"><span class="essay-action-icon" aria-hidden="true">👎</span><span class="essay-action-count" aria-live="polite">0</span></button>
+            <button type="button" class="essay-action" data-comment-toggle title="评论" aria-label="评论" aria-expanded="false"><span class="essay-action-icon" aria-hidden="true">💬</span><span class="essay-action-count">0</span></button>
+            <button type="button" class="essay-action" data-report title="举报" aria-label="举报"><span class="essay-action-icon" aria-hidden="true">🚩</span><span class="essay-action-count" aria-live="polite">0</span></button>
+          </div>
+          <div class="essay-comments" hidden>
+            <ul class="essay-comment-list"></ul>
+            <p class="essay-comment-empty">还没有评论。</p>
+            <form class="essay-comment-form">
+              <label>写评论<textarea name="comment" rows="3" maxlength="500" required></textarea></label>
+              <div class="essay-comment-shortcuts" role="group" aria-label="快捷用语">
+                <button type="button">世界没你更精彩~</button>
+                <button type="button">作者四风了！</button>
+                <button type="button">作者全加4万了！</button>
+                <button type="button">已读，建议从思想上重写。</button>
+                <button type="button">看完了，申请原路退回这三分钟。</button>
+              </div>
+              <button type="submit" class="button">发表评论</button>
+              <span class="essay-comment-status" role="status"></span>
+            </form>
+          </div>
+        </div>
+      </template>
     </section>
 
     <img class="divider" src="assets/lllj/div-stk.webp" width="720" height="103" alt="" loading="lazy">
@@ -694,7 +802,7 @@
         <article class="card project-card">
           <div class="card-content">
             <h3>AlgoLens</h3>
-            <p>把算法一步步做了什么录下来，用单文件 HTML 回放。仓库名是 AL。</p>
+            <p>逐步回放算法运行过程，查看每一步的源码和数据变化。</p>
             <div class="links">
               <a class="button" href="projects/algolens/index.html">在线回放</a>
               <a data-repository href="https://gitee.com/kurumi0721114514/al">Gitee 源码</a>
@@ -704,7 +812,7 @@
         <article class="card project-card">
           <div class="card-content">
             <h3>桌面宠物 · 小云雀来海</h3>
-            <p>用 PyQt6 做的桌面宠物，支持插件、动画和 AI 互动。仓库名是 hamidashi_creative。</p>
+            <p>用 PyQt6 做的桌面宠物，支持插件、动画和 AI 互动。</p>
             <a data-repository href="https://gitee.com/kurumi0721114514/hamidashi_creative">Gitee 源码</a>
           </div>
         </article>
@@ -728,7 +836,7 @@
     <section id="about" class="section intro" aria-labelledby="about-title">
       <h2 id="about-title">本站介绍</h2>
       <p>早上九点，群里说「就占你五分钟」。中午十二点，那五分钟已经拉了三个群，还在问谁有空。下午五点，安装包还在打包，大家倒一致通过了「今天就到这里」。</p>
-      <p>本站存放一些在这种日子里派得上用场的小工具。你可以给那五分钟开发票式地算一笔账，也可以在终于收到终版之后，把它和另外十七份终版统一编号。</p>
+      <p>那五分钟可以用会议成本工具算账。十八份终版凑齐了，可以用批量重命名统一编号。</p>
       <a class="button" href="#apps">浏览在线应用</a>
     </section>
 
@@ -736,7 +844,7 @@
       <h2 id="updates-title">更新记录</h2>
       <div class="update">
         <time datetime="2026-12-03">2026-12-03</time>
-        <p>新增<a href="#history">网站历史</a>。表情包生成器支持导出点击跳转页，附有<a href="apps/shaoxin-gif-generator/share-example.html">点图打开原神下载页的示例</a>。</p>
+        <p>新增<a href="#history">网站历史</a>。表情包生成器支持分享网址和导出 HTML。<a href="apps/shaoxin-gif-generator/share-example.html">打开表情包示例</a></p>
       </div>
       <div class="update">
         <time datetime="2026-12-03">2026-12-03</time>

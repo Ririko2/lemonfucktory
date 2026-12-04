@@ -1,6 +1,7 @@
 (() => {
   const form = document.getElementById('material-form');
   const body = document.getElementById('body');
+  const collection = document.getElementById('collection');
   const kind = document.getElementById('body-kind');
   const textFields = document.getElementById('text-fields');
   const imageFields = document.getElementById('image-fields');
@@ -23,6 +24,11 @@
   const mcpUpdate = document.getElementById('mcp-update');
   const knowledgeDownload = document.getElementById('knowledge-download');
   const media = window.materialMedia;
+  const unclassified = 'unclassified';
+  const collectionLinks = [...document.querySelectorAll('.collection-nav [data-collection]')];
+  const collectionNames = new Map(collectionLinks.slice(1).map(link => [link.dataset.collection, link.textContent]));
+  const requestedCollection = new URLSearchParams(location.search).get('collection');
+  const activeCollection = collectionNames.has(requestedCollection) ? requestedCollection : '';
   const maxBody = 12000;
   const maxNotes = 4000;
   const maxEntries = 500;
@@ -37,12 +43,29 @@
   const cardUrls = [];
   let busy = false;
 
-  function validate(bodyText, notesText, image) {
+  for (const [id, name] of collectionNames) collection.add(new Option(name, id));
+  const currentLink = collectionLinks.find(link => link.dataset.collection === activeCollection);
+  currentLink.classList.remove('secondary');
+  currentLink.setAttribute('aria-current', 'page');
+  if (activeCollection) {
+    const title = collectionNames.get(activeCollection);
+    document.getElementById('page-title').textContent = title;
+    document.title = title + ' · 逆天素材库';
+  }
+  collection.value = activeCollection || unclassified;
+
+  function collectionOf(entry) {
+    return entry?.collection ?? unclassified;
+  }
+
+  function validate(bodyText, notesText, image, collectionId = unclassified) {
     if (typeof bodyText !== 'string' || typeof notesText !== 'string') throw new Error('素材格式无效。');
     if (!image && !bodyText.trim()) throw new Error('请填写本体。');
     if (bodyText.length > maxBody) throw new Error('本体最多 12000 个字符。');
     if (notesText.length > maxNotes) throw new Error('说明最多 4000 个字符。');
-    return {body: media.normalizeText(bodyText), notes: media.normalizeText(notesText), ...(image ? {image} : {})};
+    if (!collectionNames.has(collectionId)) throw new Error('素材分类无效。');
+    return {body: media.normalizeText(bodyText), notes: media.normalizeText(notesText),
+      collection: collectionId, ...(image ? {image} : {})};
   }
 
   function openDatabase() {
@@ -71,8 +94,7 @@
         state = request.result ?? {entries: [], nextId: 1};
         if (!update) return;
         try {
-          update(state);
-          store.put(state, 'state');
+          if (update(state) !== false) store.put(state, 'state');
         } catch (error) {
           failure = error;
           transaction.abort();
@@ -95,6 +117,7 @@
   function resetEditor() {
     editing = undefined;
     form.reset();
+    collection.value = activeCollection || unclassified;
     draftImage = undefined;
     syncEditor();
     heading.textContent = '新增素材';
@@ -127,14 +150,17 @@
   function edit(entry) {
     if (busy) return;
     if (editing?.id === entry.id && editing.body === entry.body && editing.notes === entry.notes
+      && collectionOf(editing) === collectionOf(entry)
       && sameImage(editing.image, entry.image)) {
       (kind.value === 'image' ? notes : body).focus();
       return;
     }
     const unsaved = body.value !== (editing?.body ?? '') || notes.value !== (editing?.notes ?? '')
+      || collection.value !== (editing ? collectionOf(editing) : activeCollection || unclassified)
       || !sameImage(draftImage, editing?.image) || (editing && kind.value !== (editing.image ? 'image' : 'text'));
     if (unsaved && !window.confirm('当前还有未保存的内容。放弃草稿并切换素材？')) return;
     editing = entry;
+    collection.value = collectionOf(entry);
     kind.value = entry.image ? 'image' : 'text';
     draftImage = entry.image;
     body.value = entry.body;
@@ -151,7 +177,8 @@
   function requireCurrent(state, entry) {
     const index = state.entries.findIndex(item => item.id === entry.id);
     const current = state.entries[index];
-    if (!current || current.body !== entry.body || current.notes !== entry.notes || !sameImage(current.image, entry.image)) {
+    if (!current || current.body !== entry.body || current.notes !== entry.notes
+      || collectionOf(current) !== collectionOf(entry) || !sameImage(current.image, entry.image)) {
       const error = new Error('这条素材已在其他标签页修改或删除。');
       error.name = 'StaleEntryError';
       throw error;
@@ -193,6 +220,9 @@
     const title = document.createElement('h3');
     title.className = 'material-title';
     title.textContent = '素材 #' + entry.id;
+    const category = document.createElement('p');
+    category.className = 'material-collection';
+    category.textContent = collectionNames.get(collectionOf(entry));
     const content = document.createElement('dl');
     const fields = [
       ['本体', entry.body, 'material-text'],
@@ -246,16 +276,19 @@
       button.addEventListener('click', action);
       actions.append(button);
     }
-    article.append(title, content, actions);
+    article.append(title, category, content, actions);
     return article;
   }
 
   function render() {
     const query = search.value.trim().toLocaleLowerCase();
-    const matches = entries.filter(entry => !query
-      || entry.body.toLocaleLowerCase().includes(query) || entry.notes.toLocaleLowerCase().includes(query)
-      || entry.image?.name.toLocaleLowerCase().includes(query));
-    count.textContent = query ? '找到 ' + matches.length + ' 条素材。' : '共 ' + entries.length + ' 条素材。';
+    const matches = entries.filter(entry => {
+      const category = collectionOf(entry);
+      if (activeCollection && category !== activeCollection) return false;
+      return !query || [entry.body, entry.notes, collectionNames.get(category), entry.image?.name]
+        .some(value => value?.toLocaleLowerCase().includes(query));
+    });
+    count.textContent = (query ? '找到 ' : '共 ') + matches.length + ' 条素材。';
     for (const url of cardUrls.splice(0)) URL.revokeObjectURL(url);
     list.replaceChildren(...matches.slice(0, visible).map(card));
     more.hidden = visible >= matches.length;
@@ -266,7 +299,7 @@
     run(async () => {
       const isImage = kind.value === 'image';
       if (isImage && !draftImage) throw new Error('请先选择图片。');
-      const values = validate(isImage ? '' : body.value, notes.value, isImage ? draftImage : undefined);
+      const values = validate(isImage ? '' : body.value, notes.value, isImage ? draftImage : undefined, collection.value);
       const original = editing;
       entries = await readLibrary(state => {
         if (original) {
@@ -342,7 +375,7 @@
   }));
 
   knowledgeDownload.addEventListener('click', () => run(async () => {
-    const markdown = media.exportMarkdown(await readLibrary());
+    const markdown = media.exportMarkdown(await readLibrary(), collectionNames);
     window.toolExport.downloadBlob(new Blob([markdown], {type: 'text/markdown;charset=utf-8'}), '逆天素材库.md');
     status.textContent = '已导出知识库 Markdown。';
   }));
@@ -399,14 +432,17 @@
           if (image && entry.body !== '') throw new Error();
           imageBytes += image?.blob.size ?? 0;
           if (imageBytes > 32 * 1024 * 1024) throw new Error();
-          values.push({id, ...validate(entry?.body, entry?.notes, image)});
+          const collectionId = parsed.version === 2 ? entry?.collection : undefined;
+          values.push({id, ...validate(entry?.body, entry?.notes, image, collectionId)});
         }
       } catch {
         throw new Error('备份格式无效，请选择由本工具导出的 JSON。');
       }
       let added = 0;
       entries = await readLibrary(state => {
-        const key = ({body, notes, image}) => JSON.stringify([body, notes, image?.hash, image?.name]);
+        const key = entry => JSON.stringify([
+          collectionOf(entry), entry.body, entry.notes, entry.image?.hash, entry.image?.name,
+        ]);
         const keys = new Set(state.entries.map(key));
         const used = new Set(state.entries.map(entry => entry.id));
         const restored = [];
@@ -437,6 +473,29 @@
     });
   });
 
+  async function addStarterMaterials() {
+    // The packed images work on file:// as well as a hosted page.
+    const starters = await Promise.all(window.materialStarter.map(async entry => (
+      validate('', entry.notes, await media.unpackImage(entry.image), entry.collection)
+    )));
+    return readLibrary(state => {
+      if (state.starterMaterialsAdded) return false;
+      const used = new Set(state.entries.map(entry => entry.id));
+      const available = starters.filter(starter => !state.entries.some(entry =>
+        collectionOf(entry) === starter.collection && entry.image?.hash === starter.image.hash));
+      for (const entry of available) {
+        if (state.entries.length >= maxEntries) break;
+        try {
+          media.checkImageTotal([...state.entries, entry]);
+        } catch {
+          continue;
+        }
+        state.entries.push({id: nextId(state, used), ...entry});
+      }
+      state.starterMaterialsAdded = true;
+    });
+  }
+
   async function start() {
     try {
       db = await openDatabase();
@@ -446,7 +505,7 @@
         editor.disabled = backup.disabled = mcpUpdate.disabled = knowledgeDownload.disabled = true;
         status.textContent = '素材库已更新，请刷新页面。';
       };
-      entries = await readLibrary();
+      entries = await addStarterMaterials();
       render();
       status.textContent = '';
       editor.disabled = backup.disabled = false;

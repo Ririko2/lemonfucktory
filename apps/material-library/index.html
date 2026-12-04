@@ -10,11 +10,14 @@
   <script src="../../assets/theme.js"></script>
   <script defer src="../../assets/tool-export.js"></script>
   <script defer src="media.js"></script>
+  <script defer src="starter-materials.js"></script>
   <script defer src="app.js"></script>
   <style>
     .library { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; }
     .library h2 { margin: 0 0 10px; }
     .library .app-form, .library > section { min-width: 0; align-self: start; }
+    .collection-nav { margin-block: 14px; }
+    .material-collection { margin: 0 0 10px; color: var(--muted); font-size: .9rem; }
     #materials { display: grid; gap: 10px; margin-block: 10px; }
     .material-title { margin: 0 0 10px; }
     #materials dl { margin: 0; }
@@ -35,13 +38,21 @@
       <button class="button secondary" type="button" data-theme-toggle hidden>切换到夜间</button>
     </nav>
     <article class="detail">
-      <h1>逆天素材库</h1>
+      <h1 id="page-title">逆天素材库</h1>
       <p>收藏小骚话、截图和表情包。素材保存在当前浏览器里，换设备时可用 JSON 备份迁移。</p>
+      <nav class="app-actions collection-nav" aria-label="素材库分类">
+        <a class="button secondary" href="index.html" data-collection="">全部素材</a>
+        <a class="button secondary" href="index.html?collection=loan-refusal" data-collection="loan-refusal">反借钱素材</a>
+        <a class="button secondary" href="index.html?collection=gender-debate" data-collection="gender-debate">反女拳素材</a>
+        <a class="button secondary" href="index.html?collection=unclassified" data-collection="unclassified">未分类</a>
+      </nav>
       <p class="app-status" id="status" role="status">正在读取素材库…</p>
       <div class="library">
         <form class="app-form app-preview" id="material-form" aria-labelledby="editor-heading">
           <h2 id="editor-heading">新增素材</h2>
           <fieldset class="report-fields" id="editor-fields" disabled>
+            <label for="collection">所属子库</label>
+            <select id="collection"></select>
             <label for="body-kind">本体类型</label>
             <select id="body-kind"><option value="text">文字</option><option value="image">图片</option></select>
             <div class="report-fields" id="text-fields">
@@ -69,8 +80,8 @@
         <section aria-labelledby="list-heading">
           <h2 id="list-heading">已存素材</h2>
           <div class="report-fields app-form">
-            <label for="search">搜索本体或说明</label>
-            <input type="search" id="search" placeholder="也可以搜图片文件名">
+            <label for="search">搜索素材</label>
+            <input type="search" id="search" placeholder="本体、说明、分类或文件名">
           </div>
           <p id="count"></p>
           <div id="materials"></div>
@@ -79,7 +90,7 @@
       </div>
       <details class="backup">
         <summary>备份与恢复</summary>
-        <p>备份包含文字、原图和说明。导入时保留素材编号。合并时跳过已有的相同素材，遇到编号冲突会重新编号。</p>
+        <p>备份包含所有子库的文字、原图、说明和分类。导入时跳过同一分类的重复素材，遇到编号冲突会重新编号。</p>
         <fieldset class="report-fields app-form" id="backup-fields" disabled>
           <div class="app-actions">
             <button class="button secondary" id="backup-download" type="button">导出备份</button>

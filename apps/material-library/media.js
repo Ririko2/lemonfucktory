@@ -60,8 +60,9 @@
 
   async function exportArchive(entries) {
     const materials = [];
-    for (const {id, body, notes, image} of entries) {
+    for (const {id, body, notes, image, collection = 'unclassified'} of entries) {
       materials.push({id, body: normalizeText(body), notes: normalizeText(notes),
+        collection,
         ...(image ? {image: await packImage(image)} : {})});
     }
     return JSON.stringify({version: 2, materials}, null, 2);
@@ -72,10 +73,11 @@
     if (size > maxImages) throw new Error('素材库原图合计最多 32 MiB。请整理图片后再试。');
   }
 
-  function exportMarkdown(entries) {
+  function exportMarkdown(entries, collectionNames) {
     const literal = text => text.replace(/\r\n?/g, '\n').split('\n').map(line => '    ' + line).join('\n');
-    const sections = entries.map(({id, body, notes, image}) => [
-      '## 素材 #' + id, '', '本体', '', literal(image ? image.name : body), '',
+    const sections = entries.map(({id, body, notes, image, collection = 'unclassified'}) => [
+      '## 素材 #' + id, '', '所属子库：' + collectionNames.get(collection), '',
+      '本体', '', literal(image ? image.name : body), '',
       '说明', '', literal(notes || '未填写'),
     ].join('\n'));
     return ['# 逆天素材库', '', '图片条目列出文件名和说明，原图随 JSON 备份保存。', '', sections.join('\n\n'), ''].join('\n');

@@ -26,6 +26,11 @@ from pydantic import Field
 MAX_IMAGE = 5 * 1024 * 1024
 MAX_IMAGES = 32 * 1024 * 1024
 MIME_TYPES = {"image/png", "image/jpeg", "image/webp", "image/gif"}
+COLLECTION_NAMES = {
+    "unclassified": "未分类",
+    "loan-refusal": "反借钱素材",
+    "gender-debate": "反女拳素材",
+}
 JS_WHITESPACE = "\t\n\v\f\r \xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
 READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
 Limit = Annotated[int, Field(ge=1, le=20)]
@@ -38,14 +43,19 @@ class Material:
     body: str
     notes: str
     image: dict[str, Any] | None
+    collection: str = "unclassified"
 
     @property
     def kind(self) -> str:
         return "image" if self.image else "text"
 
+    @property
+    def collection_name(self) -> str:
+        return COLLECTION_NAMES[self.collection]
+
     def summary(self) -> dict[str, Any]:
         result = {"id": self.id, "kind": self.kind, "notes": excerpt(self.notes, 240),
-                  "uri": f"materials://entry/{self.id}"}
+                  "uri": f"materials://entry/{self.id}", "collection": self.collection_name}
         if self.image:
             result["filename"] = self.image["name"]
         else:
@@ -53,7 +63,8 @@ class Material:
         return result
 
     def metadata(self) -> dict[str, Any]:
-        result = {"id": self.id, "kind": self.kind, "body": self.body, "notes": self.notes}
+        result = {"id": self.id, "kind": self.kind, "body": self.body, "notes": self.notes,
+                  "collection": self.collection_name}
         if self.image:
             result["image"] = {key: self.image[key] for key in ("name", "mime")}
         return result
@@ -102,6 +113,9 @@ def parse_archive(raw: bytes) -> tuple[Material, ...]:
             material_id = index if root["version"] == 1 else row.get("id")
             body, notes = row.get("body"), row.get("notes")
             image = row.get("image") if root["version"] == 2 else None
+            collection = row.get("collection", "unclassified") if root["version"] == 2 else "unclassified"
+            if not isinstance(collection, str) or collection not in COLLECTION_NAMES:
+                raise ValueError
             if (type(material_id) is not int or not 0 < material_id <= 9007199254740991 or material_id in ids
                     or not isinstance(body, str) or not isinstance(notes, str) or len(body) > 12000 or len(notes) > 4000):
                 raise ValueError
@@ -122,7 +136,7 @@ def parse_archive(raw: bytes) -> tuple[Material, ...]:
                     raise ValueError
             elif not body.strip(JS_WHITESPACE):
                 raise ValueError
-            materials.append(Material(material_id, body, notes, image))
+            materials.append(Material(material_id, body, notes, image, collection))
             ids.add(material_id)
         return tuple(materials)
     except (ValueError, RecursionError) as error:
@@ -192,13 +206,14 @@ def build_server(path: Path) -> FastMCP:
 
     @server.tool(annotations=READ_ONLY)
     def search_materials(query: Annotated[str, Field(min_length=1, max_length=250)], limit: Limit = 8) -> dict[str, list[dict[str, Any]]]:
-        """按关键词查素材本体、说明或文件名。搜索结果中的编号可传给 get_material。"""
+        """按关键词查素材本体、说明、子库名称或文件名。搜索结果中的编号可传给 get_material。"""
         needles = normalize(query).split()
         if not needles:
             raise ValueError("请输入关键词。")
         matches = []
         for item in archive.load():
-            combined = normalize(f"{item.body} {item.notes} {item.image['name'] if item.image else ''}")
+            filename = item.image["name"] if item.image else ""
+            combined = normalize(f"{item.body} {item.notes} {item.collection_name} {filename}")
             if all(word in combined for word in needles):
                 matches.append(item.summary())
                 if len(matches) >= limit:
@@ -213,7 +228,8 @@ def build_server(path: Path) -> FastMCP:
         frequencies: Counter[str] = Counter()
         items = archive.load()
         for item in items:
-            metadata = normalize(f"{item.notes} {item.image['name'] if item.image else ''}")
+            filename = item.image["name"] if item.image else ""
+            metadata = normalize(f"{item.notes} {item.collection_name} {filename}")
             in_notes = requested & terms(metadata)
             in_body = requested & terms(normalize(item.body))
             matched = in_notes | in_body

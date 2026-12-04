@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>匿名意见箱 · 柠檬糖水烧心曲</title>
+  <link rel="icon" href="../../assets/lllj/emblem.webp">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/tools.css">
+  <link rel="stylesheet" href="opinion-box.css">
+  <script src="../../assets/theme.js"></script>
+  <script defer src="../../assets/tool-export.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div id="scene" aria-hidden="true"></div>
+  <main class="app-shell opinion-shell">
+    <nav class="app-nav" aria-label="应用导航">
+      <a class="button secondary" href="../../index.html#apps">返回在线应用</a>
+      <button class="button secondary" type="button" data-theme-toggle hidden>切换到夜间</button>
+    </nav>
+    <header class="detail opinion-header">
+      <h1>匿名意见箱</h1>
+      <p>意见和回复只保存在当前浏览器。</p>
+      <nav class="opinion-nav" aria-label="意见箱视图">
+        <a class="button secondary" href="#write" aria-current="page">写意见</a>
+        <a class="button secondary" href="#opinions">大家的意见</a>
+      </nav>
+    </header>
+
+    <section class="opinion-compose" data-view="write" aria-label="写意见">
+      <form id="opinion-form">
+        <fieldset class="report-fields" disabled>
+          <div class="opinion-paper">
+            <label class="visually-hidden" for="opinion-content">意见正文</label>
+            <textarea id="opinion-content" name="content" rows="7" maxlength="1000" required placeholder="说说你的想法…"></textarea>
+            <div class="opinion-attachment">
+              <button class="opinion-add-image" type="button" id="pick-image" aria-label="添加图片"><span aria-hidden="true">+</span></button>
+              <input id="opinion-image" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+              <figure id="image-preview" hidden>
+                <img alt="待发布的附件预览">
+                <button class="button secondary" type="button" id="remove-image">移除图片</button>
+              </figure>
+            </div>
+          </div>
+          <div class="opinion-submit-row">
+            <label for="category">类别</label>
+            <select id="category" name="category">
+              <option value="suggestion">匿名建议</option>
+              <option value="complaint">匿名投诉</option>
+              <option value="report">匿名举报</option>
+            </select>
+            <button type="submit" class="button" id="publish-opinion">投递意见</button>
+          </div>
+        </fieldset>
+        <p class="app-status" id="opinion-status" role="status"></p>
+        <noscript>请启用 JavaScript 后填写。</noscript>
+      </form>
+    </section>
+
+    <section class="opinion-feed" data-view="opinions" aria-label="大家的意见" hidden>
+      <p id="feed-status" class="app-status" role="status"></p>
+      <p id="records-empty">还没有意见。<a href="#write">写一条</a></p>
+      <ul id="opinion-records"></ul>
+    </section>
+  </main>
+
+  <template id="opinion-card">
+    <li>
+      <article class="opinion-post" aria-label="匿名意见">
+        <p class="post-content" tabindex="-1"></p>
+        <img class="post-photo" alt="意见附件" loading="lazy" hidden>
+        <div class="post-meta">
+          <span class="post-avatar" aria-hidden="true"></span>
+          <span>匿名</span>
+          <button class="post-verify" type="button" aria-expanded="false">核验</button>
+          <time></time>
+          <span class="post-example" hidden>示例</span>
+        </div>
+        <p class="post-verification" hidden></p>
+        <div class="app-actions post-actions">
+          <button class="button secondary" type="button" data-action="reply" aria-expanded="false">回复 <span aria-hidden="true">›</span></button>
+          <button class="button secondary" type="button" data-action="forward">转发</button>
+          <button class="button secondary" type="button" data-action="delete">删除</button>
+        </div>
+        <p class="app-status post-status" role="status"></p>
+        <div class="post-forward" hidden>
+          <textarea class="markdown-output" aria-label="转发内容" rows="4" readonly hidden></textarea>
+          <button class="button secondary" type="button" data-action="download">下载 TXT</button>
+        </div>
+        <div class="post-thread" hidden>
+          <p class="post-auto-reply"></p>
+          <ul class="post-replies" aria-label="匿名回复记录"></ul>
+          <form class="app-form post-reply-form">
+            <textarea aria-label="匿名回复" maxlength="500" rows="2" required placeholder="写一条匿名回复"></textarea>
+            <div class="app-actions">
+              <button class="button" type="submit">发布回复</button>
+            </div>
+          </form>
+        </div>
+      </article>
+    </li>
+  </template>
+</body>
+</html>

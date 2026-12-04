@@ -300,7 +300,7 @@
   <main id="main" class="main tool-main">
     <div class="header">
       <h1>烧心闪烁表情包生成器</h1>
-      <p>纯本地离线运行 · 透明背景 240×240 GIF · 点击生成的动图即可直接下载导入微信</p>
+      <p>生成透明背景的 240 × 240 GIF，可导入微信表情。</p>
       <p><a href="../gif-frames/index.html">已有图片？去逐帧 GIF 编辑</a></p>
     </div>
 
@@ -358,7 +358,7 @@
         <button id="genBtn" class="btn-primary" type="button">生成烧心 GIF</button>
         <button id="dlAllBtn" class="btn-secondary" type="button" disabled>全部逐个下载</button>
         <button id="clearBtn" class="btn-secondary" type="button">清空结果</button>
-        <span id="statusText" class="status">准备就绪（纯离线，无需联网）</span>
+        <span id="statusText" class="status"></span>
       </div>
       <div class="tips">
         微信导入方法：点击下方动图下载 <code>.gif</code> → 拖入微信「文件传输助手」发送 → 右键点击该动图选择「添加到表情」。
@@ -373,7 +373,7 @@
           </label>
           <button class="btn-secondary" id="share-genshin" type="button">使用原神下载页</button>
         </div>
-        <p class="tips" id="share-help">填好地址后，点对应表情下方的「复制分享网址」发给别人。打开网页后点图即可跳转。单独发 GIF 时，可以在微信收藏和播放。<a href="share-example.html">查看点图跳转示例</a></p>
+        <p class="tips" id="share-help">填好地址后，在动图下方点「复制分享网址」。点击分享页上的动图会打开所填网址，单独下载的 GIF 只会播放。<a href="share-example.html">查看分享页示例</a></p>
         <p class="tips" id="share-status" role="status"></p>
         <input type="url" id="share-link-output" aria-label="表情包分享网址" readonly hidden>
       </section>

@@ -1,0 +1,119 @@
+.opinion-shell { width: min(680px, calc(100% - 28px)); }
+.opinion-header.detail {
+  margin: 14px 0 12px;
+  padding: clamp(16px, 4vw, 28px);
+  background: var(--surface) url("../../assets/lllj/div-stk.webp") no-repeat right 18px top 20px / min(36%, 220px) auto;
+}
+.opinion-header h1 { font-size: clamp(1.75rem, 6vw, 2.5rem); }
+.opinion-header p { margin: 8px 0 14px; }
+.opinion-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.opinion-nav [aria-current="page"] {
+  border-color: var(--accent);
+  background: var(--button);
+  color: var(--accent-ink);
+}
+.opinion-compose, .opinion-post {
+  padding: clamp(14px, 4vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 8px 22px rgb(32 23 12 / .09);
+}
+.opinion-paper {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.opinion-paper:focus-within { border-color: var(--focus); }
+.opinion-paper textarea {
+  display: block;
+  width: 100%;
+  min-height: 9em;
+  padding: 14px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.12rem;
+  line-height: 1.65;
+  resize: vertical;
+}
+.opinion-paper textarea:focus-visible { outline-offset: -4px; }
+.opinion-attachment { padding: 0 14px 14px; }
+.opinion-add-image {
+  width: 76px;
+  height: 76px;
+  padding: 0;
+  border: 1px dashed var(--accent);
+  border-radius: 10px;
+  background: var(--preview);
+  color: var(--accent);
+}
+.opinion-add-image span { font-size: 2.25rem; line-height: 1; }
+.opinion-attachment figure { margin: 0; }
+.opinion-attachment figure img, .post-photo {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  border-radius: 8px;
+  object-fit: contain;
+}
+.opinion-attachment figure .button { margin-top: 8px; }
+.opinion-submit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 5px; }
+.opinion-submit-row label { font-weight: 700; }
+.opinion-submit-row [type="submit"] { margin-inline-start: auto; }
+.opinion-shell .app-status:not(:empty) { margin-top: 8px; }
+.opinion-shell .app-status:empty { margin: 0; min-height: 0; }
+#opinion-records, .post-replies { margin: 0; padding: 0; list-style: none; }
+#opinion-records > li + li { margin-top: 10px; }
+.opinion-post { border-inline-start: 3px solid var(--accent); overflow-wrap: anywhere; }
+.post-content { margin: 0 0 16px; font-size: clamp(1.06rem, 4.6vw, 1.22rem); line-height: 1.68; white-space: pre-wrap; }
+.post-photo { margin: 0 0 14px; }
+.post-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 9px;
+  color: var(--muted);
+  font-size: .84rem;
+}
+.post-avatar {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--preview) url("../../assets/lllj/emblem.webp") center / 18px no-repeat;
+  border: 1px solid var(--line);
+}
+.post-meta time { font-variant-numeric: tabular-nums; }
+.post-verify {
+  border: 0;
+  padding: 4px;
+  background: transparent;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.post-example { padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; }
+.post-actions { margin-top: 10px; }
+.post-actions .button {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: transparent;
+}
+.post-actions .button[aria-expanded="true"] { background: var(--preview); }
+.post-verification, .post-thread, .post-forward {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--preview);
+}
+.post-verification, .post-auto-reply, .post-replies { font-size: .91rem; line-height: 1.6; }
+.post-auto-reply { margin: 0 0 10px; }
+.post-replies li { margin-bottom: 10px; white-space: pre-wrap; }
+.post-reply-form textarea { background: var(--surface); }
+.post-photo[hidden] { display: none; }
+@media (max-width: 480px) {
+  .opinion-header.detail { background-size: 96px auto; background-position: right 12px top 19px; }
+}
