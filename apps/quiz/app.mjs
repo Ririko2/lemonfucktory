@@ -1,0 +1,579 @@
+import {emptyProgress, grade, mergeProgress, summarize, validateBank} from './core.mjs';
+import {loadBanks, loadFileHandle, storeBanks, storeFileHandle} from './storage.mjs';
+
+const $ = id => document.getElementById(id);
+const RECORD_KEY = 'lemon-quiz-progress-v1';
+const VIEW_KEY = 'lemon-quiz-view-v1';
+const LIMIT = 12 * 1024 * 1024;
+const types = {single: '单选', multiple: '多选', boolean: '判断', recall: '背诵'};
+const banks = new Map();
+const reactions = {
+  ready: ['ena', '阳见惠凪', '看清题目，再选。'],
+  correct: ['ririko', '二见原莉莉子', '答对了。看看这题考的是哪一点。'],
+  wrong: ['anju', '隐杏珠', '这题记进错题了。先看看漏在哪儿。'],
+  reveal: ['ena', '阳见惠凪', '对照参考答案，看看你记住了多少。'],
+  finish: ['ena', '阳见惠凪', '这轮到这里。要不要回头看一眼错题？'],
+  empty: ['ena', '阳见惠凪', '这个范围里暂时没有题。']
+};
+const avatarBase = '../../assets/lllj/comment-avatar-';
+let progress = emptyProgress();
+let savedView = {};
+let bank;
+let stats = new Map();
+let queue = [];
+let index = 0;
+let responses = new Map();
+let revealed = false;
+let busy = false;
+let done = false;
+let handle;
+let connected = false;
+let syncRequested = false;
+let syncInFlight;
+let configuringFile = false;
+const fileOptions = [{description: '刷题记录 JSON', accept: {'application/json': ['.json']}}];
+
+function setStatus(message) {
+  $('file-status').textContent = message;
+}
+
+function withLock(name, operation) {
+  return navigator.locks ? navigator.locks.request(name, operation) : operation();
+}
+
+function readProgress() {
+  const raw = localStorage.getItem(RECORD_KEY);
+  return raw ? mergeProgress(JSON.parse(raw)) : emptyProgress();
+}
+
+async function saveProgress(incoming) {
+  return withLock(RECORD_KEY, () => {
+    try {
+      const updated = mergeProgress(progress, readProgress(), incoming);
+      const serialized = JSON.stringify(updated);
+      if (localStorage.getItem(RECORD_KEY) !== serialized) localStorage.setItem(RECORD_KEY, serialized);
+      progress = updated;
+    } catch (error) {
+      setStatus('浏览器未能保存这次更新。' + (error.message || '请检查存储权限。'));
+      throw error;
+    }
+    updateStats();
+    return progress;
+  });
+}
+
+function saveView() {
+  if (!bank) return;
+  const question = queue[index];
+  const previous = savedView.banks?.[bank.id] ?? {};
+  savedView = {
+    selectedBank: bank.id,
+    banks: {...savedView.banks, [bank.id]: {
+      edition: $('edition').value, chapter: $('chapter').value, topic: $('topic').value,
+      scope: $('scope').value, question: question?.id ?? previous.question
+    }}
+  };
+  try { localStorage.setItem(VIEW_KEY, JSON.stringify(savedView)); }
+  catch { /* A failed view preference does not affect the answer record. */ }
+}
+
+function addEvent(kind, value, question) {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  const id = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  const latest = progress.events.at(-1)?.[1] ?? 0;
+  return saveProgress({...emptyProgress(), events: [[id, Math.max(Date.now(), latest + 1), bank.id, question.id, kind, value]]});
+}
+
+function fillSelect(select, values, first = '全部', selected = '') {
+  select.replaceChildren();
+  if (first !== null) select.add(new Option(first, ''));
+  for (const item of values) {
+    const [value, label] = Array.isArray(item) ? item : [item, item];
+    select.add(new Option(label, value));
+  }
+  if ([...select.options].some(item => item.value === selected)) select.value = selected;
+  select.disabled = select.options.length <= 1 && first !== null;
+}
+
+function showBanks(selected) {
+  fillSelect($('bank'), [...banks.values()].map(item => [item.id, item.title]), null, selected);
+  $('bank').disabled = !banks.size;
+  selectBank($('bank').value);
+}
+
+function selectBank(id) {
+  bank = banks.get(id);
+  if (!bank) {
+    $('question-title').textContent = '请选择题库文件';
+    return;
+  }
+  const view = savedView.banks?.[id] ?? {};
+  fillSelect($('edition'), new Set(bank.questions.flatMap(question => question.editions ?? [])), '全部', view.edition);
+  updateChapters(view.chapter, view.topic);
+  $('scope').value = [...$('scope').options].some(item => item.value === view.scope) ? view.scope : 'all';
+  updateStats();
+  buildQueue({resume: view.question});
+}
+
+function editionQuestions() {
+  const edition = $('edition').value;
+  return bank.questions.filter(question => !edition || question.editions?.includes(edition));
+}
+
+function questionChapter(question) {
+  const edition = $('edition').value;
+  const chapters = question.chaptersByEdition;
+  return chapters && Object.hasOwn(chapters, edition) ? chapters[edition] : question.chapter;
+}
+
+function updateChapters(chapter = '', topic = '') {
+  fillSelect($('chapter'), new Set(editionQuestions().map(questionChapter)), '全部', chapter);
+  updateTopics(topic);
+}
+
+function updateTopics(topic = '') {
+  const chapter = $('chapter').value;
+  const available = editionQuestions().filter(question => !chapter || questionChapter(question) === chapter);
+  fillSelect($('topic'), new Set(available.map(question => question.topic)), '全部', topic);
+}
+
+function matchesScope(question, scope) {
+  const entry = stats.get(question.id);
+  switch (scope) {
+    case 'unanswered': return !entry?.attempts;
+    case 'wrong': return entry?.lastCorrect === false;
+    case 'star': return entry?.star === true;
+    case 'due': return entry?.due != null && entry.due <= Date.now();
+    default: return true;
+  }
+}
+
+function buildQueue({random = false, resume} = {}) {
+  const chapter = $('chapter').value;
+  const topic = $('topic').value;
+  const scope = $('scope').value;
+  queue = editionQuestions().filter(question =>
+    (!chapter || chapter === questionChapter(question)) && (!topic || topic === question.topic) && matchesScope(question, scope));
+  if (random) {
+    for (let cursor = queue.length - 1; cursor > 0; cursor--) {
+      const other = Math.floor(Math.random() * (cursor + 1));
+      [queue[cursor], queue[other]] = [queue[other], queue[cursor]];
+    }
+  }
+  index = Math.max(0, queue.findIndex(question => question.id === resume));
+  responses = new Map();
+  revealed = false;
+  done = false;
+  $('shuffle').disabled = queue.length < 2;
+  renderQuestion();
+  saveView();
+}
+
+function updateStats() {
+  if (!bank) return;
+  stats = summarize(progress, bank.id);
+  const active = bank.questions.map(question => stats.get(question.id)).filter(Boolean);
+  const tried = active.filter(entry => entry.attempts).length;
+  const wrong = active.filter(entry => entry.lastCorrect === false).length;
+  const stars = active.filter(entry => entry.star).length;
+  const due = active.filter(entry => entry.due != null && entry.due <= Date.now()).length;
+  const attempts = active.reduce((total, entry) => total + entry.attempts, 0);
+  const correct = active.reduce((total, entry) => total + entry.correct, 0);
+  $('stats').textContent = '已做 ' + tried + '/' + bank.questions.length + ' · 错题 ' + wrong + ' · 星标 ' + stars +
+    ' · 到期 ' + due + (attempts ? ' · 历史正确率 ' + Math.round(100 * correct / attempts) + '%' : '');
+  updateStar();
+}
+
+function updateStar() {
+  const starred = stats.get(queue[index]?.id)?.star === true;
+  $('star').setAttribute('aria-pressed', String(starred));
+  $('star').textContent = starred ? '★ 已星标' : '☆ 星标';
+}
+
+function react(state) {
+  const [avatar, name, text] = reactions[state];
+  $('companion').dataset.state = state;
+  const source = avatarBase + avatar + '.webp';
+  if ($('character').getAttribute('src') !== source) $('character').src = source;
+  $('character-name').textContent = name;
+  $('reaction').textContent = text;
+}
+
+function renderQuestion(moveFocus = false) {
+  const question = queue[index];
+  const showing = Boolean(question && !done);
+  $('feedback').hidden = true;
+  $('question-image').hidden = true;
+  $('answer-form').hidden = true;
+  $('recall-actions').hidden = true;
+  $('star').hidden = !showing;
+  $('question-nav').hidden = !queue.length;
+  $('position').textContent = showing ? '第 ' + (index + 1) + ' / ' + queue.length + ' 题' : '';
+  $('question-context').textContent = showing ? types[question.type] + ' · ' + questionChapter(question) + ' · ' + question.topic : '';
+  $('previous').disabled = !done && index === 0;
+  $('next').textContent = done ? '重新筛选' : index === queue.length - 1 ? '结束本轮' : '下一题';
+  if (!showing) {
+    const answers = [...responses.values()];
+    $('question-title').textContent = done
+      ? '本轮已答 ' + answers.length + ' 题，答对 ' + answers.filter(response => response.correct).length + ' 题'
+      : '当前范围没有题目';
+    react(done ? 'finish' : 'empty');
+  } else {
+    const response = responses.get(question.id);
+    $('question-title').textContent = question.prompt;
+    updateStar();
+    if (question.image) {
+      $('question-image').src = question.image.src;
+      $('question-image').alt = question.image.alt;
+      $('question-image').hidden = false;
+    } else {
+      $('question-image').removeAttribute('src');
+    }
+    if (question.type === 'recall') {
+      $('recall-actions').hidden = Boolean(response);
+      $('reveal-answer').hidden = revealed;
+      $('self-grade').hidden = !revealed;
+    } else {
+      renderOptions(question, response);
+      $('answer-form').hidden = false;
+    }
+    if (response || revealed) showFeedback(question, response);
+    else react('ready');
+  }
+  if (moveFocus) $('question-title').focus({preventScroll: false});
+}
+
+function renderOptions(question, response) {
+  const list = $('answer-options');
+  const legend = document.createElement('legend');
+  legend.className = 'visually-hidden';
+  legend.textContent = types[question.type] + '选项';
+  list.replaceChildren(legend);
+  for (const [number, option] of question.options.entries()) {
+    const label = document.createElement('label');
+    label.className = 'quiz-option';
+    const field = document.createElement('input');
+    field.type = question.type === 'multiple' ? 'checkbox' : 'radio';
+    field.name = 'answer';
+    field.value = option.id;
+    field.disabled = Boolean(response);
+    field.checked = response?.selected.includes(option.id) ?? false;
+    if (response && question.answer.includes(option.id)) label.dataset.state = 'correct';
+    else if (field.checked) label.dataset.state = 'wrong';
+    const text = document.createElement('span');
+    text.textContent = String.fromCharCode(65 + number) + '. ' + option.text;
+    label.append(field, text);
+    list.append(label);
+  }
+  $('submit-answer').hidden = Boolean(response);
+  $('submit-answer').disabled = true;
+}
+
+function showFeedback(question, response) {
+  $('feedback').hidden = false;
+  $('feedback-title').textContent = response ? (response.correct ? '答对了' : '列入错题') : '参考答案';
+  $('answer-summary').hidden = question.type === 'recall';
+  if (question.answer) {
+    const display = ids => question.options.map((option, position) =>
+      ids.includes(option.id) ? String.fromCharCode(65 + position) + ' ' + option.text : '').filter(Boolean).join('；');
+    $('answer-summary').textContent = '你的答案：' + display(response.selected) + '。参考答案：' + display(question.answer) + '。';
+  }
+  $('explanation-meta').replaceChildren();
+  for (const [label, value] of [['章节', questionChapter(question)], ['知识点', question.topic], ['来源', question.source], ['参考', question.reference]]) {
+    if (!value) continue;
+    const term = document.createElement('dt');
+    const description = document.createElement('dd');
+    term.textContent = label;
+    description.textContent = value;
+    $('explanation-meta').append(term, description);
+  }
+  $('explanation').textContent = (question.explanationStatus === 'answer-only' ? '原题库只提供答案，详细解析待补。\n' : '') + question.explanation;
+  react(response ? (response.correct ? 'correct' : 'wrong') : 'reveal');
+}
+
+async function submitAnswer(question, correct, selected) {
+  if (busy || !question || done || responses.has(question.id)) return;
+  busy = true;
+  const currentRound = responses;
+  $('submit-answer').disabled = true;
+  try {
+    await addEvent('answer', [correct, selected], question);
+    if (responses === currentRound) {
+      responses.set(question.id, {correct, selected});
+      renderQuestion();
+      $('feedback-title').focus({preventScroll: true});
+    }
+    requestSync();
+  } catch {
+    $('submit-answer').disabled = false;
+  } finally {
+    busy = false;
+  }
+}
+
+async function readJSON(file) {
+  if (file.size > LIMIT) throw new Error('文件超过 12 MB。请拆成较小的文件。');
+  const bytes = await file.arrayBuffer();
+  try {
+    return JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(bytes));
+  } catch {
+    throw new Error('文件不是有效的 UTF-8 JSON。');
+  }
+}
+
+function downloadProgress() {
+  const latest = JSON.stringify(progress);
+  const file = URL.createObjectURL(new Blob([latest], {type: 'application/json'}));
+  const link = document.createElement('a');
+  link.href = file;
+  link.download = '刷题记录-' + new Intl.DateTimeFormat('sv-SE').format(new Date()) + '.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(file), 30000);
+}
+
+function showConnection() {
+  $('sync-progress').hidden = !handle;
+  $('disconnect-progress').hidden = !handle;
+}
+
+async function syncFile(fileHandle, allowEmpty) {
+  return withLock('lemon-quiz-file-sync', async () => {
+    const file = await fileHandle.getFile();
+    const incoming = allowEmpty && !file.size ? emptyProgress() : await readJSON(file);
+    const combined = await saveProgress(incoming);
+    const serialized = JSON.stringify(combined);
+    if (file.size && serialized === JSON.stringify(incoming)) return;
+    const current = await fileHandle.getFile();
+    if (current.size !== file.size || current.lastModified !== file.lastModified) {
+      throw new Error('文件在同步期间被修改，请重新同步');
+    }
+    const writable = await fileHandle.createWritable({mode: 'exclusive'});
+    try {
+      await writable.write(serialized);
+      await writable.close();
+    } catch (error) {
+      await writable.abort().catch(() => {});
+      throw error;
+    }
+  });
+}
+
+function requestSync() {
+  if (!connected || !handle) return;
+  syncRequested = true;
+  if (syncInFlight) return syncInFlight;
+  syncInFlight = (async () => {
+    while (connected && syncRequested) {
+      syncRequested = false;
+      try {
+        await syncFile(handle, false);
+        $('sync-status').textContent = '已同步：' + handle.name;
+      } catch (error) {
+        connected = false;
+        $('sync-status').textContent = '同步失败：' + error.message + '。可重试或下载记录。';
+      }
+    }
+  })().finally(() => { syncInFlight = undefined; });
+  return syncInFlight;
+}
+
+async function configureFile(mode) {
+  if (configuringFile) return;
+  configuringFile = true;
+  try {
+    let chosen = handle;
+    if (mode === 'open') [chosen] = await showOpenFilePicker({types: fileOptions});
+    if (mode === 'create') chosen = await showSaveFilePicker({types: fileOptions, suggestedName: '刷题记录.json'});
+    if (!chosen) return;
+    if (await chosen.requestPermission({mode: 'readwrite'}) !== 'granted') {
+      $('sync-status').textContent = '需要文件读写授权，也可以直接下载记录。';
+      return;
+    }
+    await syncInFlight;
+    await syncFile(chosen, mode === 'create');
+    handle = chosen;
+    connected = true;
+    showConnection();
+    $('sync-status').textContent = '已同步：' + handle.name;
+    try { await storeFileHandle(handle); }
+    catch { $('sync-status').textContent += '。下次打开时需要重新选文件。'; }
+    requestSync();
+  } catch (error) {
+    if (error.name !== 'AbortError') $('sync-status').textContent = '无法同步：' + error.message;
+  } finally {
+    configuringFile = false;
+  }
+}
+
+$('bank').addEventListener('change', () => selectBank($('bank').value));
+$('edition').addEventListener('change', () => { updateChapters(); buildQueue(); });
+$('chapter').addEventListener('change', () => { updateTopics(); buildQueue(); });
+for (const id of ['topic', 'scope']) $(id).addEventListener('change', () => { if (bank) buildQueue(); });
+$('shuffle').addEventListener('click', () => buildQueue({random: true}));
+$('previous').addEventListener('click', () => {
+  if (busy) return;
+  if (!done) index--;
+  done = false;
+  revealed = false;
+  renderQuestion(true);
+  saveView();
+});
+$('next').addEventListener('click', () => {
+  if (busy) return;
+  if (done) {
+    buildQueue();
+    $('question-title').focus();
+    return;
+  }
+  if (index < queue.length - 1) index++;
+  else done = true;
+  revealed = false;
+  renderQuestion(true);
+  saveView();
+});
+$('star').addEventListener('click', async () => {
+  const question = queue[index];
+  $('star').disabled = true;
+  try {
+    await addEvent('star', !stats.get(question.id)?.star, question);
+    requestSync();
+  } catch { /* The failure is shown in the status area. */ }
+  finally { $('star').disabled = false; }
+});
+$('answer-options').addEventListener('change', () => {
+  $('submit-answer').disabled = !$('answer-options').querySelector(':checked');
+});
+$('answer-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const question = queue[index];
+  const selected = new FormData(event.currentTarget).getAll('answer');
+  if (question?.answer && selected.length) submitAnswer(question, grade(question, selected), selected);
+});
+$('reveal-answer').addEventListener('click', () => {
+  revealed = true;
+  renderQuestion();
+  $('feedback-title').focus({preventScroll: true});
+});
+for (const button of document.querySelectorAll('[data-recall]')) {
+  button.addEventListener('click', () => submitAnswer(queue[index], button.dataset.recall === 'true', []));
+}
+$('bank-file').addEventListener('change', async event => {
+  const input = event.target;
+  if (!input.files.length) return;
+  input.disabled = true;
+  try {
+    const imported = await Promise.all([...input.files].map(async file => validateBank(await readJSON(file))));
+    if (new Set(imported.map(item => item.id)).size !== imported.length) throw new Error('请每次只导入同一题库的一份修订。');
+    for (const item of imported) {
+      const current = banks.get(item.id);
+      if (current && (item.revision < current.revision ||
+        (item.revision === current.revision && JSON.stringify(item) !== JSON.stringify(current)) ||
+        (item.id === 'demo' && item.revision !== current.revision))) {
+        throw new Error(item.title + ' 的题库 ID 或修订号冲突。');
+      }
+    }
+    await storeBanks(imported);
+    for (const item of imported) banks.set(item.id, item);
+    showBanks(imported[0].id);
+    setStatus('已导入 ' + imported.length + ' 份题库。');
+  } catch (error) {
+    setStatus('导入题库失败：' + error.message);
+  } finally {
+    input.value = '';
+    input.disabled = false;
+  }
+});
+$('export-progress').addEventListener('click', downloadProgress);
+$('progress-file').addEventListener('change', async event => {
+  const input = event.target;
+  if (!input.files.length) return;
+  input.disabled = true;
+  try {
+    const incoming = await readJSON(input.files[0]);
+    let added = 0;
+    await withLock('lemon-quiz-progress-import', async () => {
+      const before = new Set(progress.events.map(item => item[0]));
+      const result = await saveProgress(incoming);
+      added = result.events.filter(item => !before.has(item[0])).length;
+    });
+    const pendingBanks = new Set(incoming.events.map(item => item[2]).filter(id => !banks.has(id)));
+    setStatus('已合并记录，新增 ' + added + ' 条。' + (pendingBanks.size ? '还有 ' + pendingBanks.size + ' 份题库需要单独导入。' : ''));
+    requestSync();
+  } catch (error) {
+    setStatus('导入记录失败：' + error.message);
+  } finally {
+    input.value = '';
+    input.disabled = false;
+  }
+});
+$('connect-progress').addEventListener('click', () => configureFile('open'));
+$('create-progress').addEventListener('click', () => configureFile('create'));
+$('sync-progress').addEventListener('click', () => configureFile('sync'));
+$('disconnect-progress').addEventListener('click', async () => {
+  if (configuringFile || !handle) return;
+  configuringFile = true;
+  connected = false;
+  await syncInFlight;
+  handle = undefined;
+  showConnection();
+  try {
+    await storeFileHandle(null);
+    $('sync-status').textContent = '已断开文件。';
+  } catch {
+    $('sync-status').textContent = '已停止本次连接。浏览器未能清除保存的文件授权。';
+  } finally {
+    configuringFile = false;
+  }
+});
+window.addEventListener('storage', event => {
+  if (event.key !== RECORD_KEY) return;
+  try {
+    progress = mergeProgress(progress, readProgress());
+    updateStats();
+  } catch (error) {
+    setStatus('读取其他标签页的记录失败：' + error.message);
+  }
+});
+
+async function init() {
+  if (matchMedia('(max-width: 720px)').matches) $('quiz-settings').open = false;
+  try { progress = readProgress(); }
+  catch (error) { setStatus('无法读取已保存的做题记录：' + error.message); }
+  try {
+    const view = JSON.parse(localStorage.getItem(VIEW_KEY));
+    if (view && typeof view === 'object' && !Array.isArray(view)) savedView = view;
+  }
+  catch { /* Start with the default view if preferences were removed. */ }
+
+  const [demo, imported] = await Promise.allSettled([
+    fetch('banks/demo.json').then(response => {
+      if (!response.ok) throw new Error('无法下载示例题库。');
+      return response.json();
+    }).then(validateBank),
+    loadBanks()
+  ]);
+  if (demo.status === 'fulfilled') banks.set(demo.value.id, demo.value);
+  else setStatus(demo.reason.message);
+  if (imported.status === 'fulfilled') {
+    for (const item of imported.value) {
+      if (!banks.has(item.id)) banks.set(item.id, item);
+    }
+  } else setStatus('无法读取已导入的题库：' + imported.reason.message);
+  showBanks(savedView.selectedBank);
+  if (!bank) $('quiz-files').open = true;
+
+  if (!window.showOpenFilePicker || !window.showSaveFilePicker) return;
+  $('local-sync').hidden = false;
+  try {
+    handle = await loadFileHandle();
+    showConnection();
+    if (!handle) return;
+    connected = await handle.queryPermission({mode: 'readwrite'}) === 'granted';
+    if (connected) requestSync();
+    else $('sync-status').textContent = '已记住 ' + handle.name + '。点击同步重新授权。';
+  } catch {
+    $('sync-status').textContent = '无法恢复上次的文件连接。';
+  }
+}
+
+init();

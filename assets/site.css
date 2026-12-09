@@ -129,6 +129,8 @@ a { color: var(--accent); text-underline-offset: .2em; }
   padding: 0 clamp(24px, 5vw, 80px) 36px;
 }
 .site-title { padding-top: clamp(18px, 3vw, 36px); }
+.site-title-entry { display: block; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.site-title-entry img { touch-action: manipulation; }
 .site-title img {
   display: block;
   width: min(100%, 460px);

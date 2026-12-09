@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>刷题 · 柠檬糖水烧心曲</title>
+  <link rel="icon" href="../../assets/lllj/emblem.webp">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="quiz.css">
+  <script src="../../assets/theme.js"></script>
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <div id="scene" aria-hidden="true"></div>
+  <a class="skip-link" href="#question-title">跳到题目</a>
+  <main class="quiz-shell">
+    <header class="quiz-header">
+      <a href="../../index.html" class="quiz-home"><img src="../../assets/lllj/emblem.webp" width="36" height="36" alt="">柠檬糖水烧心曲</a>
+      <button type="button" class="quiz-button secondary" data-theme-toggle hidden>切换到夜间</button>
+    </header>
+    <h1>刷题</h1>
+    <div class="quiz-layout">
+      <aside class="quiz-sidebar">
+        <details class="quiz-panel quiz-settings" id="quiz-settings" open>
+          <summary>题库与练习范围</summary>
+          <div class="quiz-settings-body">
+            <label for="bank">题库</label>
+            <select id="bank" disabled></select>
+            <div class="quiz-filters">
+              <label>版本<select id="edition" disabled></select></label>
+              <label>章节<select id="chapter" disabled></select></label>
+              <label>知识点<select id="topic" disabled></select></label>
+              <label>练习范围<select id="scope">
+                <option value="all">全部</option>
+                <option value="unanswered">未做</option>
+                <option value="wrong">错题</option>
+                <option value="star">星标</option>
+                <option value="due">到期复习</option>
+              </select></label>
+            </div>
+            <button class="quiz-button secondary" id="shuffle" type="button" disabled>随机练习</button>
+            <p id="stats" class="quiz-stats"></p>
+          </div>
+        </details>
+        <details class="quiz-panel quiz-settings" id="quiz-files">
+          <summary>题库文件与做题记录</summary>
+          <div class="quiz-settings-body">
+            <p>题库和记录分别保存。换设备时先导入题库，再导入记录。</p>
+            <label class="quiz-file">导入题库 JSON<input type="file" id="bank-file" accept=".json,application/json" multiple></label>
+            <div class="quiz-links">
+              <a href="banks/demo.json" download>下载示例题库</a>
+              <a href="format.md" target="_blank" rel="noopener">题库格式</a>
+            </div>
+            <hr>
+            <button type="button" class="quiz-button secondary" id="export-progress">下载做题记录</button>
+            <label class="quiz-file">导入做题记录<input type="file" id="progress-file" accept=".json,application/json"></label>
+            <div id="local-sync" hidden>
+              <hr>
+              <p>连接本机文件后，答题时自动同步。收到手机记录后，可从这里合并。</p>
+              <div class="quiz-links">
+                <button type="button" class="quiz-button secondary" id="connect-progress">打开本机记录</button>
+                <button type="button" class="quiz-button secondary" id="create-progress">创建本机记录</button>
+                <button type="button" class="quiz-button secondary" id="sync-progress" hidden>同步本机文件</button>
+                <button type="button" class="quiz-button secondary" id="disconnect-progress" hidden>断开本机文件</button>
+              </div>
+              <p id="sync-status" role="status"></p>
+            </div>
+          </div>
+        </details>
+        <p id="file-status" class="quiz-status" role="status"></p>
+      </aside>
+      <section class="quiz-main" aria-labelledby="question-title">
+        <div class="quiz-companion" id="companion">
+          <img id="character" src="../../assets/lllj/comment-avatar-ena.webp" width="64" height="64" alt="">
+          <div>
+            <p id="character-name">阳见惠凪</p>
+            <p id="reaction" role="status">选一份题库，开始吧。</p>
+          </div>
+        </div>
+        <div class="quiz-panel quiz-question" id="question-panel">
+          <div class="quiz-question-top">
+            <p id="position"></p>
+            <button type="button" id="star" class="quiz-button secondary quiz-star" aria-pressed="false" hidden>☆ 星标</button>
+          </div>
+          <p id="question-context" class="quiz-context"></p>
+          <h2 id="question-title" tabindex="-1">正在载入题库…</h2>
+          <img id="question-image" class="quiz-image" alt="" hidden>
+          <form id="answer-form" hidden>
+            <fieldset id="answer-options" class="quiz-options"></fieldset>
+            <button type="submit" id="submit-answer" class="quiz-button" disabled>提交答案</button>
+          </form>
+          <div id="recall-actions" hidden>
+            <button type="button" id="reveal-answer" class="quiz-button">查看参考答案</button>
+            <div id="self-grade" class="quiz-links" hidden>
+              <button type="button" class="quiz-button secondary" data-recall="false">没记住</button>
+              <button type="button" class="quiz-button" data-recall="true">记住了</button>
+            </div>
+          </div>
+          <section id="feedback" class="quiz-feedback" aria-labelledby="feedback-title" hidden>
+            <h3 id="feedback-title" tabindex="-1"></h3>
+            <p id="answer-summary"></p>
+            <dl id="explanation-meta"></dl>
+            <p id="explanation"></p>
+          </section>
+          <nav id="question-nav" class="quiz-question-nav" aria-label="切换题目" hidden>
+            <button type="button" id="previous" class="quiz-button secondary">上一题</button>
+            <button type="button" id="next" class="quiz-button secondary">下一题</button>
+          </nav>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
