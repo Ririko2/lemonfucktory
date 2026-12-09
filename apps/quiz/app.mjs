@@ -6,6 +6,8 @@ const $ = id => document.getElementById(id);
 const RECORD_KEY = 'lemon-quiz-progress-v1';
 const OWNER_RECORD_KEY = 'lemon-quiz-owner-progress-v1';
 const VIEW_KEY = 'lemon-quiz-view-v1';
+const GUEST_VIEW_KEY = 'lemon-quiz-guest-view-v1';
+const OWNER_VIEW_KEY = 'lemon-quiz-owner-view-v1';
 const LIMIT = 12 * 1024 * 1024;
 const types = {single: '单选', multiple: '多选', boolean: '判断', recall: '背诵'};
 const banks = new Map();
@@ -41,6 +43,9 @@ let cloudSync;
 let cloudController;
 let bankController;
 let accountBusy = false;
+let restoringAccount = false;
+let accountBanksReady = false;
+let accountProgressReady = false;
 const fileOptions = [{description: '刷题记录 JSON', accept: {'application/json': ['.json']}}];
 
 function setStatus(message) {
@@ -80,18 +85,29 @@ async function saveProgress(incoming, key = recordKey()) {
   });
 }
 
+function readView(key) {
+  try {
+    const view = JSON.parse(localStorage.getItem(key));
+    if (view && typeof view === 'object' && !Array.isArray(view)) return view;
+  } catch { /* Use the default view if preferences are unreadable. */ }
+  return null;
+}
+
 function saveView() {
   if (!bank) return;
+  restoringAccount = false;
   const question = queue[index];
   const previous = savedView.banks?.[bank.id] ?? {};
+  const key = accountState === 'owner' ? OWNER_VIEW_KEY : GUEST_VIEW_KEY;
   savedView = {
     selectedBank: bank.id,
-    banks: {...savedView.banks, [bank.id]: {
+    banks: {...savedView.banks, ...readView(key)?.banks, [bank.id]: {
       edition: $('edition').value, chapter: $('chapter').value, topic: $('topic').value,
-      scope: $('scope').value, question: question?.id ?? previous.question
+      scope: $('scope').value, question: question?.id ?? previous.question,
+      response: question ? responses.get(question.id) : previous.response
     }}
   };
-  try { localStorage.setItem(VIEW_KEY, JSON.stringify(savedView)); }
+  try { localStorage.setItem(key, JSON.stringify(savedView)); }
   catch { /* A failed view preference does not affect the answer record. */ }
 }
 
@@ -119,14 +135,16 @@ function bankById(id) {
   return remote && (!local || remote.revision > local.revision) ? remote : local;
 }
 
-function showBanks(selected) {
+function showBanks(selected, view) {
   const ids = new Set([...banks.keys(), ...accountBanks.keys()]);
   fillSelect($('bank'), [...ids].map(id => [id, bankById(id).title]), null, selected);
   $('bank').disabled = !ids.size;
-  if (bank !== bankById($('bank').value) || !bank) selectBank($('bank').value);
+  if (view || bank !== bankById($('bank').value) || !bank) {
+    selectBank($('bank').value, {view, persist: false});
+  }
 }
 
-function selectBank(id) {
+function selectBank(id, {view = savedView.banks?.[id] ?? {}, persist = true} = {}) {
   bank = bankById(id);
   if (!bank) {
     queue = [];
@@ -140,12 +158,11 @@ function selectBank(id) {
     $('question-title').textContent = '请选择题库文件';
     return;
   }
-  const view = savedView.banks?.[id] ?? {};
   fillSelect($('edition'), new Set(bank.questions.flatMap(question => question.editions ?? [])), '全部', view.edition);
   updateChapters(view.chapter, view.topic);
   $('scope').value = [...$('scope').options].some(item => item.value === view.scope) ? view.scope : 'all';
   updateStats();
-  buildQueue({resume: view.question});
+  buildQueue({resume: view.question, response: view.response, persist});
 }
 
 function editionQuestions() {
@@ -181,12 +198,13 @@ function matchesScope(question, scope) {
   }
 }
 
-function buildQueue({random = false, resume} = {}) {
+function buildQueue({random = false, resume, response, persist = true} = {}) {
   const chapter = $('chapter').value;
   const topic = $('topic').value;
   const scope = $('scope').value;
   queue = editionQuestions().filter(question =>
-    (!chapter || chapter === questionChapter(question)) && (!topic || topic === question.topic) && matchesScope(question, scope));
+    (!chapter || chapter === questionChapter(question)) && (!topic || topic === question.topic) &&
+    (matchesScope(question, scope) || (response && question.id === resume)));
   if (random) {
     for (let cursor = queue.length - 1; cursor > 0; cursor--) {
       const other = Math.floor(Math.random() * (cursor + 1));
@@ -195,11 +213,12 @@ function buildQueue({random = false, resume} = {}) {
   }
   index = Math.max(0, queue.findIndex(question => question.id === resume));
   responses = new Map();
+  if (response && queue[index]?.id === resume) responses.set(resume, response);
   revealed = false;
   done = false;
   $('shuffle').disabled = queue.length < 2;
   renderQuestion();
-  saveView();
+  if (persist) saveView();
 }
 
 function updateStats() {
@@ -334,6 +353,7 @@ async function submitAnswer(question, correct, selected) {
     if (responses === currentRound) {
       responses.set(question.id, {correct, selected});
       renderQuestion();
+      saveView();
       $('feedback-title').focus({preventScroll: true});
     }
     requestSync();
@@ -447,7 +467,36 @@ function accountStatus(message) {
   $('account-status').textContent = message;
 }
 
-function changeAccount(state, preferredBank) {
+function restoreAccountView() {
+  if (!restoringAccount || !accountBanksReady) return;
+  const legacy = readView(VIEW_KEY);
+  const selected = savedView.selectedBank;
+  const previous = legacy?.selectedBank;
+  const preferred = bankById(selected) ? selected : accountBanks.has(previous) ? previous : undefined;
+  if (!accountProgressReady && !preferred) return;
+  const latest = progress.events.findLast(([, , bankId, questionId, kind]) =>
+    kind === 'answer' && bankById(bankId)?.questions.some(question => question.id === questionId));
+  const id = preferred ?? latest?.[2];
+  const saved = savedView.banks?.[id] ?? (accountBanks.has(id) ? legacy?.banks?.[id] : undefined);
+  if (saved?.question && bankById(id).questions.some(question => question.id === saved.question)) {
+    if (!accountProgressReady && saved.scope && saved.scope !== 'all') return;
+    showBanks(id, saved);
+    saveView();
+  } else if (accountProgressReady && id) {
+    restoringAccount = false;
+    const questions = bankById(id).questions;
+    const answered = summarize(progress, id);
+    const previousIndex = latest?.[2] === id ? questions.findIndex(question => question.id === latest[3]) : -1;
+    const next = questions.slice(previousIndex + 1).find(question => !answered.get(question.id)?.attempts)
+      ?? questions.find(question => !answered.get(question.id)?.attempts)
+      ?? questions[previousIndex];
+    showBanks(id, {question: next?.id});
+  } else if (accountProgressReady) {
+    restoringAccount = false;
+  }
+}
+
+function changeAccount(state) {
   if (state === accountState) return;
   const oldKey = recordKey();
   accountState = state;
@@ -461,31 +510,32 @@ function changeAccount(state, preferredBank) {
   $('local-sync').hidden = owner || !window.showOpenFilePicker || !window.showSaveFilePicker;
   accountStatus('');
   if (oldKey !== recordKey()) {
-    const previousBank = bank;
     clearTimeout(cloudTimer);
     cloudController?.abort();
     bankController?.abort();
     progress = emptyProgress();
     try { progress = readProgress(); }
     catch (error) { setStatus('无法读取已保存的做题记录：' + error.message); }
+    savedView = owner ? readView(OWNER_VIEW_KEY) ?? {} : readView(GUEST_VIEW_KEY) ?? readView(VIEW_KEY) ?? {};
+    restoringAccount = owner;
+    accountBanksReady = false;
+    accountProgressReady = false;
     if (!owner) {
       accountBanks.clear();
       $('account-bank-status').textContent = '';
       $('account-bank-status').hidden = true;
-      showBanks(bank?.id);
     }
-    if (bank && bank === previousBank) {
-      updateStats();
-      buildQueue({resume: queue[index]?.id});
-    }
+    const selected = savedView.selectedBank;
+    const id = bankById(selected) ? selected : 'demo';
+    showBanks(id, savedView.banks?.[id] ?? {});
   }
   if (owner) {
-    refreshAccountBanks(preferredBank);
+    refreshAccountBanks();
     scheduleCloud(0);
   }
 }
 
-async function refreshAccountBanks(preferredBank) {
+async function refreshAccountBanks() {
   if (accountState !== 'owner') return;
   bankController?.abort();
   const controller = new AbortController();
@@ -505,7 +555,9 @@ async function refreshAccountBanks(preferredBank) {
     for (const item of items) {
       if (JSON.stringify(accountBanks.get(item.id)) !== JSON.stringify(item)) accountBanks.set(item.id, item);
     }
-    showBanks((!selected || selected === 'demo') && accountBanks.has(preferredBank) ? preferredBank : selected);
+    showBanks(selected);
+    accountBanksReady = true;
+    restoreAccountView();
     status.textContent = items.length ? '已加载 ' + items.length + ' 份账号题库' : '';
     status.hidden = !items.length;
     if (firstLoad && items.length) $('quiz-settings').open = true;
@@ -532,7 +584,6 @@ async function syncCloud() {
   const controller = new AbortController();
   cloudController = controller;
   const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]);
-  const resume = queue[index]?.id;
   const before = progress.events.length;
   accountStatus('正在同步做题记录…');
   cloudSync = (async () => {
@@ -541,9 +592,11 @@ async function syncCloud() {
       signal.throwIfAborted();
       await saveProgress(merged, OWNER_RECORD_KEY);
       if (controller.signal.aborted) return;
-      if (before !== merged.events.length && bank && !busy && !responses.size && $('scope').value !== 'all') {
-        buildQueue({resume});
+      if (!restoringAccount && before !== merged.events.length && bank && !busy && !responses.size && $('scope').value !== 'all') {
+        buildQueue({resume: queue[index]?.id, persist: false});
       }
+      accountProgressReady = true;
+      restoreAccountView();
       accountStatus('已同步 · ' + new Intl.DateTimeFormat('zh-CN', {timeStyle: 'short'}).format(new Date()));
     } catch {
       if (!controller.signal.aborted) accountStatus('云同步失败，记录已保存在本机。连接网络后可重试。');
@@ -568,9 +621,9 @@ async function runAccountAction(action, errorMessage) {
   }
 }
 
-function initAccount(preferredBank) {
+function initAccount() {
   if (!globalThis.supabase) return;
-  try { cloud = connectCloud(state => changeAccount(state, preferredBank)); }
+  try { cloud = connectCloud(changeAccount); }
   catch { return; }
   $('account-open').hidden = false;
   $('account-open').addEventListener('click', () => $('account-dialog').showModal());
@@ -639,9 +692,11 @@ $('next').addEventListener('click', () => {
 $('star').addEventListener('click', async () => {
   const question = queue[index];
   if (!question) return;
+  const key = recordKey();
   $('star').disabled = true;
   try {
     await addEvent('star', !stats.get(question.id)?.star, question);
+    if (key === recordKey() && queue[index] === question) saveView();
     requestSync();
   } catch { /* The failure is shown in the status area. */ }
   finally { $('star').disabled = false; }
@@ -681,6 +736,7 @@ $('bank-file').addEventListener('change', async event => {
     await storeBanks(imported);
     for (const item of imported) banks.set(item.id, item);
     showBanks(imported[0].id);
+    saveView();
     setStatus('已导入 ' + imported.length + ' 份题库。');
   } catch (error) {
     setStatus('导入题库失败：' + error.message);
@@ -746,11 +802,7 @@ async function init() {
   if (matchMedia('(max-width: 720px)').matches) $('quiz-settings').open = false;
   try { progress = readProgress(); }
   catch (error) { setStatus('无法读取已保存的做题记录：' + error.message); }
-  try {
-    const view = JSON.parse(localStorage.getItem(VIEW_KEY));
-    if (view && typeof view === 'object' && !Array.isArray(view)) savedView = view;
-  }
-  catch { /* Start with the default view if preferences were removed. */ }
+  savedView = readView(GUEST_VIEW_KEY) ?? readView(VIEW_KEY) ?? {};
 
   const [demo, imported] = await Promise.allSettled([
     fetch('banks/demo.json').then(response => {
@@ -769,7 +821,7 @@ async function init() {
   const preferredBank = savedView.selectedBank;
   showBanks(preferredBank);
   if (!bank) $('quiz-files').open = true;
-  initAccount(preferredBank);
+  initAccount();
 
   if (!window.showOpenFilePicker || !window.showSaveFilePicker) return;
   $('local-sync').hidden = accountState === 'owner';
