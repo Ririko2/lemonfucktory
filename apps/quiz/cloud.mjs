@@ -1,4 +1,4 @@
-import {emptyProgress, mergeProgress} from './core.mjs';
+import {emptyProgress, mergeProgress, validateBank} from './core.mjs';
 import {projectUrl, publishableKey, ownerId, ownerEmail} from './cloud-config.mjs';
 
 const pageSize = 200;
@@ -40,6 +40,12 @@ export function connectCloud(onState) {
     },
     async signOut() {
       unwrap(await client.auth.signOut({scope: 'local'}));
+    },
+    async loadBanks(signal) {
+      if (!session) throw new Error('请重新登录。');
+      const rows = unwrap(await client.from('quiz_account_banks')
+        .select('bank').order('id').abortSignal(signal));
+      return rows.map(row => validateBank(row.bank));
     },
     async sync(local, signal) {
       if (!session) throw new Error('请重新登录。');

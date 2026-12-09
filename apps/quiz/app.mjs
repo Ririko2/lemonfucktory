@@ -1,6 +1,6 @@
 import {emptyProgress, grade, mergeProgress, summarize, validateBank} from './core.mjs';
 import {loadBanks, loadFileHandle, storeBanks, storeFileHandle} from './storage.mjs';
-import {connectCloud} from './cloud.mjs?v=2';
+import {connectCloud} from './cloud.mjs?v=3';
 
 const $ = id => document.getElementById(id);
 const RECORD_KEY = 'lemon-quiz-progress-v1';
@@ -9,6 +9,7 @@ const VIEW_KEY = 'lemon-quiz-view-v1';
 const LIMIT = 12 * 1024 * 1024;
 const types = {single: '单选', multiple: '多选', boolean: '判断', recall: '背诵'};
 const banks = new Map();
+const accountBanks = new Map();
 const reactions = {
   ready: ['ena', '阳见惠凪', '看清题目，再选。'],
   correct: ['ririko', '二见原莉莉子', '答对了。看看这题考的是哪一点。'],
@@ -38,6 +39,7 @@ let cloud;
 let cloudTimer;
 let cloudSync;
 let cloudController;
+let bankController;
 let accountBusy = false;
 const fileOptions = [{description: '刷题记录 JSON', accept: {'application/json': ['.json']}}];
 
@@ -111,15 +113,30 @@ function fillSelect(select, values, first = '全部', selected = '') {
   select.disabled = select.options.length <= 1 && first !== null;
 }
 
+function bankById(id) {
+  const local = banks.get(id);
+  const remote = accountBanks.get(id);
+  return remote && (!local || remote.revision > local.revision) ? remote : local;
+}
+
 function showBanks(selected) {
-  fillSelect($('bank'), [...banks.values()].map(item => [item.id, item.title]), null, selected);
-  $('bank').disabled = !banks.size;
-  selectBank($('bank').value);
+  const ids = new Set([...banks.keys(), ...accountBanks.keys()]);
+  fillSelect($('bank'), [...ids].map(id => [id, bankById(id).title]), null, selected);
+  $('bank').disabled = !ids.size;
+  if (bank !== bankById($('bank').value) || !bank) selectBank($('bank').value);
 }
 
 function selectBank(id) {
-  bank = banks.get(id);
+  bank = bankById(id);
   if (!bank) {
+    queue = [];
+    responses = new Map();
+    index = 0;
+    revealed = false;
+    done = false;
+    $('stats').textContent = '';
+    $('shuffle').disabled = true;
+    renderQuestion();
     $('question-title').textContent = '请选择题库文件';
     return;
   }
@@ -430,7 +447,7 @@ function accountStatus(message) {
   $('account-status').textContent = message;
 }
 
-function changeAccount(state) {
+function changeAccount(state, preferredBank) {
   if (state === accountState) return;
   const oldKey = recordKey();
   accountState = state;
@@ -444,15 +461,59 @@ function changeAccount(state) {
   $('local-sync').hidden = owner || !window.showOpenFilePicker || !window.showSaveFilePicker;
   accountStatus('');
   if (oldKey !== recordKey()) {
+    const previousBank = bank;
     clearTimeout(cloudTimer);
     cloudController?.abort();
+    bankController?.abort();
     progress = emptyProgress();
     try { progress = readProgress(); }
     catch (error) { setStatus('无法读取已保存的做题记录：' + error.message); }
-    updateStats();
-    if (bank) buildQueue({resume: queue[index]?.id});
+    if (!owner) {
+      accountBanks.clear();
+      $('account-bank-status').textContent = '';
+      $('account-bank-status').hidden = true;
+      showBanks(bank?.id);
+    }
+    if (bank && bank === previousBank) {
+      updateStats();
+      buildQueue({resume: queue[index]?.id});
+    }
   }
-  if (owner) scheduleCloud(0);
+  if (owner) {
+    refreshAccountBanks(preferredBank);
+    scheduleCloud(0);
+  }
+}
+
+async function refreshAccountBanks(preferredBank) {
+  if (accountState !== 'owner') return;
+  bankController?.abort();
+  const controller = new AbortController();
+  bankController = controller;
+  const status = $('account-bank-status');
+  status.hidden = false;
+  status.textContent = '正在加载账号题库…';
+  try {
+    const items = await cloud.loadBanks(AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]));
+    if (controller.signal.aborted) return;
+    const firstLoad = !accountBanks.size;
+    const selected = bank?.id;
+    const available = new Set(items.map(item => item.id));
+    for (const id of accountBanks.keys()) {
+      if (!available.has(id)) accountBanks.delete(id);
+    }
+    for (const item of items) {
+      if (JSON.stringify(accountBanks.get(item.id)) !== JSON.stringify(item)) accountBanks.set(item.id, item);
+    }
+    showBanks((!selected || selected === 'demo') && accountBanks.has(preferredBank) ? preferredBank : selected);
+    status.textContent = items.length ? '已加载 ' + items.length + ' 份账号题库' : '';
+    status.hidden = !items.length;
+    if (firstLoad && items.length) $('quiz-settings').open = true;
+  } catch {
+    if (!controller.signal.aborted) status.textContent = '账号题库加载失败。可在账号里点「立即同步」重试。';
+  } finally {
+    if (bankController === controller) bankController = undefined;
+  }
 }
 
 function scheduleCloud(delay = 450) {
@@ -507,9 +568,9 @@ async function runAccountAction(action, errorMessage) {
   }
 }
 
-function initAccount() {
+function initAccount(preferredBank) {
   if (!globalThis.supabase) return;
-  try { cloud = connectCloud(changeAccount); }
+  try { cloud = connectCloud(state => changeAccount(state, preferredBank)); }
   catch { return; }
   $('account-open').hidden = false;
   $('account-open').addEventListener('click', () => $('account-dialog').showModal());
@@ -536,8 +597,14 @@ function initAccount() {
     $('account-password').reset();
     $('account-dialog').close();
   }, '退出登录失败。请重试，或关闭此标签页。'));
-  $('cloud-sync').addEventListener('click', () => scheduleCloud(0));
-  window.addEventListener('online', () => scheduleCloud(0));
+  $('cloud-sync').addEventListener('click', () => {
+    refreshAccountBanks();
+    scheduleCloud(0);
+  });
+  window.addEventListener('online', () => {
+    if (!accountBanks.size) refreshAccountBanks();
+    scheduleCloud(0);
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') scheduleCloud(0);
   });
@@ -604,7 +671,7 @@ $('bank-file').addEventListener('change', async event => {
     const imported = await Promise.all([...input.files].map(async file => validateBank(await readJSON(file))));
     if (new Set(imported.map(item => item.id)).size !== imported.length) throw new Error('请每次只导入同一题库的一份修订。');
     for (const item of imported) {
-      const current = banks.get(item.id);
+      const current = bankById(item.id);
       if (current && (item.revision < current.revision ||
         (item.revision === current.revision && JSON.stringify(item) !== JSON.stringify(current)) ||
         (item.id === 'demo' && item.revision !== current.revision))) {
@@ -636,7 +703,7 @@ $('progress-file').addEventListener('change', async event => {
       const result = await saveProgress(incoming, key);
       added = result.events.filter(item => !before.has(item[0])).length;
     });
-    const pendingBanks = new Set(incoming.events.map(item => item[2]).filter(id => !banks.has(id)));
+    const pendingBanks = new Set(incoming.events.map(item => item[2]).filter(id => !bankById(id)));
     setStatus('已合并记录，新增 ' + added + ' 条。' + (pendingBanks.size ? '还有 ' + pendingBanks.size + ' 份题库需要单独导入。' : ''));
     requestSync();
   } catch (error) {
@@ -699,9 +766,10 @@ async function init() {
       if (!banks.has(item.id)) banks.set(item.id, item);
     }
   } else setStatus('无法读取已导入的题库：' + imported.reason.message);
-  showBanks(savedView.selectedBank);
+  const preferredBank = savedView.selectedBank;
+  showBanks(preferredBank);
   if (!bank) $('quiz-files').open = true;
-  initAccount();
+  initAccount(preferredBank);
 
   if (!window.showOpenFilePicker || !window.showSaveFilePicker) return;
   $('local-sync').hidden = accountState === 'owner';

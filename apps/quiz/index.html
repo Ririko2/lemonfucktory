@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="quiz.css">
   <script src="../../assets/theme.js"></script>
   <script defer src="vendor/supabase-2.120.0.js"></script>
-  <script type="module" src="app.mjs?v=2"></script>
+  <script type="module" src="app.mjs?v=3"></script>
 </head>
 <body>
   <div id="scene" aria-hidden="true"></div>
@@ -42,7 +42,7 @@
         <div class="quiz-links">
           <button type="button" class="quiz-button" id="cloud-sync">立即同步</button>
         </div>
-        <p>做题记录会在已登录的设备间同步。题库需在各设备单独导入。</p>
+        <p>账号题库和做题记录会在已登录的设备间同步。</p>
         <details>
           <summary>修改密码</summary>
           <form id="account-password">
@@ -61,6 +61,7 @@
           <div class="quiz-settings-body">
             <label for="bank">题库</label>
             <select id="bank" disabled></select>
+            <p id="account-bank-status" role="status" hidden></p>
             <div class="quiz-filters">
               <label>版本<select id="edition" disabled></select></label>
               <label>章节<select id="chapter" disabled></select></label>
@@ -80,7 +81,7 @@
         <details class="quiz-panel quiz-settings" id="quiz-files">
           <summary>题库文件与做题记录</summary>
           <div class="quiz-settings-body">
-            <p>题库和记录分别保存。换设备时先导入题库，再导入记录。</p>
+            <p>通过文件导入的题库保存在当前浏览器。换设备时可重新导入。</p>
             <label class="quiz-file">导入题库 JSON<input type="file" id="bank-file" accept=".json,application/json" multiple></label>
             <div class="quiz-links">
               <a href="banks/demo.json" download>下载示例题库</a>
