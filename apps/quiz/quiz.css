@@ -132,3 +132,33 @@
   .quiz-companion img { width: 48px; height: 48px; }
   .quiz-settings + .quiz-settings { margin-top: 7px; }
 }
+
+#account-open { gap: 7px; }
+#account-avatar { border-radius: 50%; object-fit: cover; }
+.quiz-account {
+  box-sizing: border-box;
+  width: min(390px, calc(100% - 28px));
+  padding: 18px;
+  color: var(--ink);
+  max-height: calc(100dvh - 28px);
+}
+.quiz-account::backdrop { background: rgb(14 20 17 / 52%); }
+.quiz-account-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.quiz-account h2 { margin: 0; font-size: 1.2rem; }
+.quiz-account > form, .quiz-account details form { display: grid; gap: 10px; margin-block: 12px; }
+.quiz-account p { margin-block: 10px; color: var(--muted); font-size: .875rem; }
+.quiz-account p:empty { display: none; }
+.quiz-account label { display: grid; gap: 4px; font-size: .875rem; }
+.quiz-account input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 42px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--ink);
+  background: var(--preview);
+  font: inherit;
+  font-size: 1rem;
+}
+.quiz-account details { margin-bottom: 12px; }

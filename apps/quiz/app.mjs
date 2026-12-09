@@ -1,8 +1,10 @@
 import {emptyProgress, grade, mergeProgress, summarize, validateBank} from './core.mjs';
 import {loadBanks, loadFileHandle, storeBanks, storeFileHandle} from './storage.mjs';
+import {connectCloud} from './cloud.mjs';
 
 const $ = id => document.getElementById(id);
 const RECORD_KEY = 'lemon-quiz-progress-v1';
+const OWNER_RECORD_KEY = 'lemon-quiz-owner-progress-v1';
 const VIEW_KEY = 'lemon-quiz-view-v1';
 const LIMIT = 12 * 1024 * 1024;
 const types = {single: '单选', multiple: '多选', boolean: '判断', recall: '背诵'};
@@ -31,6 +33,12 @@ let connected = false;
 let syncRequested = false;
 let syncInFlight;
 let configuringFile = false;
+let accountState = 'guest';
+let cloud;
+let cloudTimer;
+let cloudSync;
+let cloudController;
+let accountBusy = false;
 const fileOptions = [{description: '刷题记录 JSON', accept: {'application/json': ['.json']}}];
 
 function setStatus(message) {
@@ -41,24 +49,32 @@ function withLock(name, operation) {
   return navigator.locks ? navigator.locks.request(name, operation) : operation();
 }
 
-function readProgress() {
-  const raw = localStorage.getItem(RECORD_KEY);
+function recordKey() {
+  return accountState === 'owner' ? OWNER_RECORD_KEY : RECORD_KEY;
+}
+
+function readProgress(key = recordKey()) {
+  const raw = localStorage.getItem(key);
   return raw ? mergeProgress(JSON.parse(raw)) : emptyProgress();
 }
 
-async function saveProgress(incoming) {
-  return withLock(RECORD_KEY, () => {
+async function saveProgress(incoming, key = recordKey()) {
+  return withLock(key, () => {
     try {
-      const updated = mergeProgress(progress, readProgress(), incoming);
+      const current = key === recordKey();
+      const stored = readProgress(key);
+      const updated = mergeProgress(current ? progress : stored, stored, incoming);
       const serialized = JSON.stringify(updated);
-      if (localStorage.getItem(RECORD_KEY) !== serialized) localStorage.setItem(RECORD_KEY, serialized);
-      progress = updated;
+      if (localStorage.getItem(key) !== serialized) localStorage.setItem(key, serialized);
+      if (current) {
+        progress = updated;
+        updateStats();
+      }
+      return updated;
     } catch (error) {
       setStatus('浏览器未能保存这次更新。' + (error.message || '请检查存储权限。'));
       throw error;
     }
-    updateStats();
-    return progress;
   });
 }
 
@@ -340,7 +356,7 @@ async function syncFile(fileHandle, allowEmpty) {
   return withLock('lemon-quiz-file-sync', async () => {
     const file = await fileHandle.getFile();
     const incoming = allowEmpty && !file.size ? emptyProgress() : await readJSON(file);
-    const combined = await saveProgress(incoming);
+    const combined = await saveProgress(incoming, RECORD_KEY);
     const serialized = JSON.stringify(combined);
     if (file.size && serialized === JSON.stringify(incoming)) return;
     const current = await fileHandle.getFile();
@@ -359,11 +375,15 @@ async function syncFile(fileHandle, allowEmpty) {
 }
 
 function requestSync() {
+  if (accountState === 'owner') {
+    scheduleCloud();
+    return;
+  }
   if (!connected || !handle) return;
   syncRequested = true;
   if (syncInFlight) return syncInFlight;
   syncInFlight = (async () => {
-    while (connected && syncRequested) {
+    while (connected && syncRequested && accountState !== 'owner') {
       syncRequested = false;
       try {
         await syncFile(handle, false);
@@ -378,7 +398,7 @@ function requestSync() {
 }
 
 async function configureFile(mode) {
-  if (configuringFile) return;
+  if (configuringFile || accountState === 'owner') return;
   configuringFile = true;
   try {
     let chosen = handle;
@@ -390,6 +410,7 @@ async function configureFile(mode) {
       return;
     }
     await syncInFlight;
+    if (accountState === 'owner') return;
     await syncFile(chosen, mode === 'create');
     handle = chosen;
     connected = true;
@@ -403,6 +424,134 @@ async function configureFile(mode) {
   } finally {
     configuringFile = false;
   }
+}
+
+function accountStatus(message) {
+  $('account-status').textContent = message;
+}
+
+function changeAccount(state) {
+  if (state === accountState) return;
+  const oldKey = recordKey();
+  accountState = state;
+  const owner = state === 'owner';
+  $('account-title').textContent = owner ? '管理员账号 · ririko' : '管理员登录';
+  $('account-label').textContent = owner ? 'ririko' : state === 'verify' ? '继续验证' : '管理员登录';
+  $('account-avatar').hidden = !owner;
+  $('account-login').hidden = state !== 'guest';
+  $('account-verify').hidden = state !== 'verify';
+  $('account-controls').hidden = !owner;
+  $('account-logout').hidden = state === 'guest';
+  $('local-sync').hidden = owner || !window.showOpenFilePicker || !window.showSaveFilePicker;
+  accountStatus('');
+  if (oldKey !== recordKey()) {
+    clearTimeout(cloudTimer);
+    cloudController?.abort();
+    progress = emptyProgress();
+    try { progress = readProgress(); }
+    catch (error) { setStatus('无法读取已保存的做题记录：' + error.message); }
+    updateStats();
+    if (bank) buildQueue({resume: queue[index]?.id});
+  }
+  if (owner) scheduleCloud(0);
+  if (state === 'verify' && $('account-dialog').open) $('account-verify').elements.code.focus();
+}
+
+function scheduleCloud(delay = 450) {
+  if (accountState !== 'owner') return;
+  accountStatus('正在同步做题记录…');
+  clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(syncCloud, delay);
+}
+
+async function syncCloud() {
+  if (accountState !== 'owner') return;
+  if (cloudSync) {
+    scheduleCloud(800);
+    return;
+  }
+  const controller = new AbortController();
+  cloudController = controller;
+  const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]);
+  const resume = queue[index]?.id;
+  const before = progress.events.length;
+  accountStatus('正在同步做题记录…');
+  cloudSync = (async () => {
+    try {
+      const merged = await cloud.sync(progress, signal);
+      signal.throwIfAborted();
+      await saveProgress(merged, OWNER_RECORD_KEY);
+      if (controller.signal.aborted) return;
+      if (before !== merged.events.length && bank && !busy && !responses.size && $('scope').value !== 'all') {
+        buildQueue({resume});
+      }
+      accountStatus('已同步 · ' + new Intl.DateTimeFormat('zh-CN', {timeStyle: 'short'}).format(new Date()));
+    } catch {
+      if (!controller.signal.aborted) accountStatus('云同步失败，记录已保存在本机。连接网络后可重试。');
+    } finally {
+      cloudSync = undefined;
+      cloudController = undefined;
+    }
+  })();
+}
+
+async function runAccountAction(action, errorMessage) {
+  if (accountBusy) return;
+  accountBusy = true;
+  const buttons = [...$('account-dialog').querySelectorAll('button:not(#cloud-sync)')];
+  for (const button of buttons) button.disabled = true;
+  accountStatus('');
+  try { await action(); }
+  catch { accountStatus(errorMessage); }
+  finally {
+    accountBusy = false;
+    for (const button of buttons) button.disabled = false;
+  }
+}
+
+function initAccount() {
+  if (!globalThis.supabase) return;
+  try { cloud = connectCloud(changeAccount); }
+  catch { return; }
+  $('account-open').hidden = false;
+  $('account-open').addEventListener('click', () => $('account-dialog').showModal());
+  $('account-login').addEventListener('submit', event => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    runAccountAction(async () => {
+      await cloud.signIn(data.get('username').trim(), data.get('password'));
+      $('account-login').elements.password.value = '';
+    }, '登录失败。请检查用户名、密码和网络连接。');
+  });
+  $('account-verify').addEventListener('submit', event => {
+    event.preventDefault();
+    const input = event.currentTarget.elements.code;
+    runAccountAction(async () => {
+      await cloud.verify(input.value);
+      input.value = '';
+      $('account-dialog').close();
+    }, '验证码验证失败，请使用当前的六位验证码重试。');
+  });
+  $('account-password').addEventListener('submit', event => {
+    event.preventDefault();
+    const input = event.currentTarget.elements.password;
+    runAccountAction(async () => {
+      await cloud.changePassword(input.value);
+      input.value = '';
+      accountStatus('已更改密码。');
+    }, '密码更改失败，请重新登录后重试。');
+  });
+  $('account-logout').addEventListener('click', () => runAccountAction(async () => {
+    await cloud.signOut();
+    $('account-verify').reset();
+    $('account-password').reset();
+    $('account-dialog').close();
+  }, '退出登录失败。请重试，或关闭此标签页。'));
+  $('cloud-sync').addEventListener('click', () => scheduleCloud(0));
+  window.addEventListener('online', () => scheduleCloud(0));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') scheduleCloud(0);
+  });
 }
 
 $('bank').addEventListener('change', () => selectBank($('bank').value));
@@ -433,6 +582,7 @@ $('next').addEventListener('click', () => {
 });
 $('star').addEventListener('click', async () => {
   const question = queue[index];
+  if (!question) return;
   $('star').disabled = true;
   try {
     await addEvent('star', !stats.get(question.id)?.star, question);
@@ -488,12 +638,13 @@ $('progress-file').addEventListener('change', async event => {
   const input = event.target;
   if (!input.files.length) return;
   input.disabled = true;
+  const key = recordKey();
   try {
     const incoming = await readJSON(input.files[0]);
     let added = 0;
     await withLock('lemon-quiz-progress-import', async () => {
-      const before = new Set(progress.events.map(item => item[0]));
-      const result = await saveProgress(incoming);
+      const before = new Set(readProgress(key).events.map(item => item[0]));
+      const result = await saveProgress(incoming, key);
       added = result.events.filter(item => !before.has(item[0])).length;
     });
     const pendingBanks = new Set(incoming.events.map(item => item[2]).filter(id => !banks.has(id)));
@@ -526,7 +677,7 @@ $('disconnect-progress').addEventListener('click', async () => {
   }
 });
 window.addEventListener('storage', event => {
-  if (event.key !== RECORD_KEY) return;
+  if (event.key !== recordKey()) return;
   try {
     progress = mergeProgress(progress, readProgress());
     updateStats();
@@ -561,9 +712,10 @@ async function init() {
   } else setStatus('无法读取已导入的题库：' + imported.reason.message);
   showBanks(savedView.selectedBank);
   if (!bank) $('quiz-files').open = true;
+  initAccount();
 
   if (!window.showOpenFilePicker || !window.showSaveFilePicker) return;
-  $('local-sync').hidden = false;
+  $('local-sync').hidden = accountState === 'owner';
   try {
     handle = await loadFileHandle();
     showConnection();
