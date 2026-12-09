@@ -28,13 +28,13 @@ function ordered(value) {
 
 export function validateBank(bank) {
   requireValue(bank?.format === 'lemon-quiz-bank' && bank.version === 1, '题库格式应为 lemon-quiz-bank，版本为 1。');
-  checkFields(bank, ['format', 'version', 'id', 'title', 'revision', 'questions'], '题库');
+  checkFields(bank, ['format', 'version', 'id', 'title', 'revision', 'questions', 'questionAliases'], '题库');
   requireValue(isId(bank.id) && isText(bank.title, 100) && Number.isSafeInteger(bank.revision) && bank.revision > 0, '题库 ID、标题或修订号有误。');
   requireValue(Array.isArray(bank.questions) && bank.questions.length > 0 && bank.questions.length <= 10000, '每份题库应包含 1 到 10000 道题。');
-  const questionIds = new Set();
+  const questions = new Map();
   for (const question of bank.questions) {
-    requireValue(isId(question?.id) && !questionIds.has(question.id), '题目 ID 无效或重复。');
-    questionIds.add(question.id);
+    requireValue(isId(question?.id) && !questions.has(question.id), '题目 ID 无效或重复。');
+    questions.set(question.id, question);
     const context = '题目 ' + question.id;
     checkFields(question, ['id', 'type', 'chapter', 'topic', 'prompt', 'options', 'answer', 'explanation',
       'explanationStatus', 'source', 'reference', 'editions', 'chaptersByEdition', 'image'], context);
@@ -75,7 +75,27 @@ export function validateBank(bank) {
       answer.every(id => optionIds.has(id)) && (question.type === 'multiple' ? answer.length > 1 : answer.length === 1),
     context + ' 的答案和选项或题型不匹配。');
   }
+  if (bank.questionAliases !== undefined) {
+    const aliases = bank.questionAliases;
+    requireValue(aliases && typeof aliases === 'object' && !Array.isArray(aliases), '旧题号映射有误。');
+    for (const [id, alias] of Object.entries(aliases)) {
+      checkFields(alias, ['question', 'options'], '旧题号 ' + id);
+      const target = questions.get(alias.question);
+      requireValue(isId(id) && !questions.has(id) && target, '旧题号 ' + id + ' 或合并后的题号有误。');
+      if (alias.options !== undefined) {
+        const optionIds = new Set(target.options?.map(option => option.id));
+        const options = Object.values(alias.options ?? {});
+        requireValue(alias.options && typeof alias.options === 'object' && !Array.isArray(alias.options) &&
+          Object.keys(alias.options).every(isId) && options.every(value => optionIds.has(value)) &&
+          new Set(options).size === options.length, '旧选项映射有误。');
+      }
+    }
+  }
   return ordered(bank);
+}
+
+export function questionAlias(aliases, questionId) {
+  return aliases && Object.hasOwn(aliases, questionId) ? aliases[questionId] : undefined;
 }
 
 export function grade(question, selected) {
@@ -119,10 +139,11 @@ export function mergeProgress(...files) {
   return {...emptyProgress(), events};
 }
 
-export function summarize(progress, bankId) {
+export function summarize(progress, bankId, aliases) {
   const result = new Map();
-  for (const [, time, bank, question, kind, value] of progress.events) {
+  for (const [, time, bank, oldId, kind, value] of progress.events) {
     if (bank !== bankId) continue;
+    const question = questionAlias(aliases, oldId)?.question ?? oldId;
     const stats = result.get(question) ?? {attempts: 0, correct: 0, lastCorrect: null, streak: 0, star: false, due: null};
     if (kind === 'star') {
       stats.star = value;

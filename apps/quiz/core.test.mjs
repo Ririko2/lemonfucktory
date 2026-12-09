@@ -33,3 +33,20 @@ test('reject malformed imports and equal event IDs with conflicting data', () =>
   assert.throws(() => validateProgress(progress(event('a1',10,'answer',[false,['a','a']]))),/记录/);
   assert.throws(() => mergeProgress(progress(event('a1',10,'star',true)),progress(event('a1',10,'star',false))),/冲突/);
 });
+
+test('merged questions inherit old answers and stars without rewriting events', () => {
+  const updated = validateBank({...bank, revision: 2, questionAliases: {
+    old: {question: 'two', options: {a: 'c', b: 'b', c: 'a'}}
+  }});
+  const previous = ['phone1', 10, 'sample', 'old', 'answer', [false, ['b']]];
+  const merged = mergeProgress(progress(previous, ['phone2', 20, 'sample', 'old', 'star', true]),
+    progress(event('desk1', 30, 'answer', [true, ['a', 'c']])));
+  assert.deepEqual([...summarize(merged, 'sample', updated.questionAliases)], [
+    ['two', {attempts: 2, correct: 1, lastCorrect: true, streak: 1, star: true, due: 86400030}]
+  ]);
+  assert.deepEqual(merged.events[0], previous);
+  assert.throws(() => validateBank({...bank, questionAliases: {two: {question: 'two'}}}), /旧题号/);
+  assert.throws(() => validateBank({...bank, questionAliases: {old: {
+    question: 'two', options: {a: 'absent'}
+  }}}), /旧选项/);
+});
