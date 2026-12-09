@@ -1,6 +1,6 @@
 import {emptyProgress, grade, mergeProgress, summarize, validateBank} from './core.mjs';
 import {loadBanks, loadFileHandle, storeBanks, storeFileHandle} from './storage.mjs';
-import {connectCloud} from './cloud.mjs';
+import {connectCloud} from './cloud.mjs?v=2';
 
 const $ = id => document.getElementById(id);
 const RECORD_KEY = 'lemon-quiz-progress-v1';
@@ -436,10 +436,9 @@ function changeAccount(state) {
   accountState = state;
   const owner = state === 'owner';
   $('account-title').textContent = owner ? '管理员账号 · ririko' : '管理员登录';
-  $('account-label').textContent = owner ? 'ririko' : state === 'verify' ? '继续验证' : '管理员登录';
+  $('account-label').textContent = owner ? 'ririko' : '管理员登录';
   $('account-avatar').hidden = !owner;
   $('account-login').hidden = state !== 'guest';
-  $('account-verify').hidden = state !== 'verify';
   $('account-controls').hidden = !owner;
   $('account-logout').hidden = state === 'guest';
   $('local-sync').hidden = owner || !window.showOpenFilePicker || !window.showSaveFilePicker;
@@ -454,7 +453,6 @@ function changeAccount(state) {
     if (bank) buildQueue({resume: queue[index]?.id});
   }
   if (owner) scheduleCloud(0);
-  if (state === 'verify' && $('account-dialog').open) $('account-verify').elements.code.focus();
 }
 
 function scheduleCloud(delay = 450) {
@@ -521,16 +519,8 @@ function initAccount() {
     runAccountAction(async () => {
       await cloud.signIn(data.get('username').trim(), data.get('password'));
       $('account-login').elements.password.value = '';
-    }, '登录失败。请检查用户名、密码和网络连接。');
-  });
-  $('account-verify').addEventListener('submit', event => {
-    event.preventDefault();
-    const input = event.currentTarget.elements.code;
-    runAccountAction(async () => {
-      await cloud.verify(input.value);
-      input.value = '';
       $('account-dialog').close();
-    }, '验证码验证失败，请使用当前的六位验证码重试。');
+    }, '登录失败。请检查用户名、密码和网络连接。');
   });
   $('account-password').addEventListener('submit', event => {
     event.preventDefault();
@@ -543,7 +533,6 @@ function initAccount() {
   });
   $('account-logout').addEventListener('click', () => runAccountAction(async () => {
     await cloud.signOut();
-    $('account-verify').reset();
     $('account-password').reset();
     $('account-dialog').close();
   }, '退出登录失败。请重试，或关闭此标签页。'));

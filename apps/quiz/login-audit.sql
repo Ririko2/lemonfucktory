@@ -17,7 +17,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if new.user_id = '339df2c8-5e72-41aa-86d5-00c81974acdd'::uuid and new.aal = 'aal2' then
+  if new.user_id = '339df2c8-5e72-41aa-86d5-00c81974acdd'::uuid then
     insert into private.quiz_admin_logins (session_id, signed_in_at, ip)
     values (new.id, statement_timestamp(), new.ip)
     on conflict (session_id) do nothing;
@@ -29,7 +29,7 @@ $$;
 revoke all on function private.record_quiz_admin_login() from public, anon, authenticated;
 
 create trigger record_quiz_admin_login
-after insert or update of aal on auth.sessions
+after insert on auth.sessions
 for each row execute function private.record_quiz_admin_login();
 
 commit;

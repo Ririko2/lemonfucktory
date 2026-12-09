@@ -4,17 +4,6 @@ import {projectUrl, publishableKey, ownerId, ownerEmail} from './cloud-config.mj
 const pageSize = 200;
 const table = 'quiz_progress_events';
 
-function isVerified(session) {
-  const claims = session?.access_token.split('.')[1];
-  if (!claims) return false;
-  try {
-    const payload = JSON.parse(atob(claims.replaceAll('-', '+').replaceAll('_', '/')));
-    return payload.aal === 'aal2';
-  } catch {
-    return false;
-  }
-}
-
 function unwrap({data, error}) {
   if (error) throw error;
   return data;
@@ -38,19 +27,13 @@ export function connectCloud(onState) {
   let session;
   client.auth.onAuthStateChange((_event, next) => {
     session = next?.user.id === ownerId ? next : null;
-    onState(session ? (isVerified(session) ? 'owner' : 'verify') : 'guest');
+    onState(session ? 'owner' : 'guest');
   });
 
   return {
     async signIn(username, password) {
       if (username.toLowerCase() !== 'ririko') throw new Error('用户名或密码错误。');
       unwrap(await client.auth.signInWithPassword({email: ownerEmail, password}));
-    },
-    async verify(code) {
-      const factors = unwrap(await client.auth.mfa.listFactors());
-      const factor = factors.totp.find(item => item.status === 'verified');
-      if (!factor) throw new Error('管理员尚未绑定动态验证码。');
-      unwrap(await client.auth.mfa.challengeAndVerify({factorId: factor.id, code}));
     },
     async changePassword(password) {
       unwrap(await client.auth.updateUser({password}));
@@ -59,7 +42,7 @@ export function connectCloud(onState) {
       unwrap(await client.auth.signOut({scope: 'local'}));
     },
     async sync(local, signal) {
-      if (!isVerified(session)) throw new Error('请重新登录。');
+      if (!session) throw new Error('请重新登录。');
       const events = [];
       let cursor;
       while (true) {

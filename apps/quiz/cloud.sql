@@ -20,7 +20,6 @@ on public.quiz_progress_events for select to authenticated
 using (
   owner_id = (select auth.uid())
   and owner_id = '339df2c8-5e72-41aa-86d5-00c81974acdd'::uuid
-  and (select auth.jwt() ->> 'aal') = 'aal2'
 );
 
 create policy quiz_progress_insert
@@ -28,7 +27,6 @@ on public.quiz_progress_events for insert to authenticated
 with check (
   owner_id = (select auth.uid())
   and owner_id = '339df2c8-5e72-41aa-86d5-00c81974acdd'::uuid
-  and (select auth.jwt() ->> 'aal') = 'aal2'
 );
 
 commit;
