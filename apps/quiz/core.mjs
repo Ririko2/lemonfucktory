@@ -37,9 +37,11 @@ export function validateBank(bank) {
     questions.set(question.id, question);
     const context = '题目 ' + question.id;
     checkFields(question, ['id', 'type', 'chapter', 'topic', 'prompt', 'options', 'answer', 'explanation',
-      'explanationStatus', 'source', 'reference', 'editions', 'chaptersByEdition', 'image'], context);
+      'explanationStatus', 'source', 'reference', 'editions', 'chaptersByEdition', 'image', 'answerCorrected'], context);
     requireValue(TYPES.has(question.type) && isText(question.prompt) && isText(question.chapter, 100) && isText(question.topic, 100), context + ' 缺少有效题型、题干、章节或知识点。');
     requireValue(isText(question.explanation) && [undefined, 'answer-only'].includes(question.explanationStatus), context + ' 缺少解析或解析状态有误。');
+    requireValue(question.answerCorrected === undefined || (question.type !== 'recall' && question.answerCorrected === true),
+      context + ' 的答案勘误标记无效。');
     for (const key of ['source', 'reference']) {
       requireValue(question[key] === undefined || isText(question[key], 500), context + ' 的来源或参考无效。');
     }
@@ -103,6 +105,16 @@ export function grade(question, selected) {
     new Set(selected).size === selected.length && selected.every(id => question.answer.includes(id));
 }
 
+export function restoreResponse(question, response, alias) {
+  if (!response || !Array.isArray(response.selected)) return undefined;
+  const selected = alias ? response.selected.map(id =>
+    Object.hasOwn(alias.options ?? {}, id) ? alias.options[id] : undefined) : response.selected;
+  if (selected.includes(undefined)) return undefined;
+  const canRegrade = question?.answerCorrected && selected.length > 0 &&
+    selected.every(id => question.options.some(option => option.id === id));
+  return {selected, correct: canRegrade ? grade(question, selected) : response.correct};
+}
+
 export function emptyProgress() {
   return {format: 'lemon-quiz-progress', version: 1, events: []};
 }
@@ -139,17 +151,22 @@ export function mergeProgress(...files) {
   return {...emptyProgress(), events};
 }
 
-export function summarize(progress, bankId, aliases) {
+export function summarize(progress, bank) {
   const result = new Map();
-  for (const [, time, bank, oldId, kind, value] of progress.events) {
-    if (bank !== bankId) continue;
-    const question = questionAlias(aliases, oldId)?.question ?? oldId;
+  const corrected = new Map(bank.questions.filter(question => question.answerCorrected)
+    .map(question => [question.id, question]));
+  for (const [, time, bankId, oldId, kind, value] of progress.events) {
+    if (bankId !== bank.id) continue;
+    const alias = questionAlias(bank.questionAliases, oldId);
+    const question = alias?.question ?? oldId;
     const stats = result.get(question) ?? {attempts: 0, correct: 0, lastCorrect: null, streak: 0, star: false, due: null};
     if (kind === 'star') {
       stats.star = value;
     } else {
       stats.attempts++;
-      stats.lastCorrect = value[0];
+      stats.lastCorrect = corrected.has(question)
+        ? restoreResponse(corrected.get(question), {correct: value[0], selected: value[1]}, alias)?.correct ?? value[0]
+        : value[0];
       stats.correct += Number(stats.lastCorrect);
       stats.streak = stats.lastCorrect ? stats.streak + 1 : 0;
       stats.due = time + [0, 1, 3, 7, 14][Math.min(stats.streak, 4)] * DAY;

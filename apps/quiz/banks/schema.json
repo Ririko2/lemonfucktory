@@ -51,6 +51,7 @@
         "prompt": {"$ref": "#/$defs/longText"},
         "explanation": {"$ref": "#/$defs/longText"},
         "explanationStatus": {"const": "answer-only"},
+        "answerCorrected": {"const": true},
         "source": {"$ref": "#/$defs/source"},
         "reference": {"$ref": "#/$defs/source"},
         "editions": {
@@ -83,7 +84,7 @@
       "allOf": [
         {
           "if": {"properties": {"type": {"const": "recall"}}},
-          "then": {"not": {"anyOf": [{"required": ["options"]}, {"required": ["answer"]}, {"required": ["explanationStatus"]}]}},
+          "then": {"not": {"anyOf": [{"required": ["options"]}, {"required": ["answer"]}, {"required": ["explanationStatus"]}, {"required": ["answerCorrected"]}]}},
           "else": {"required": ["options", "answer"]}
         },
         {

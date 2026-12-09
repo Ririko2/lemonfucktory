@@ -1,6 +1,6 @@
-import {emptyProgress, grade, mergeProgress, questionAlias, summarize, validateBank} from './core.mjs?v=2';
+import {emptyProgress, grade, mergeProgress, questionAlias, restoreResponse, summarize, validateBank} from './core.mjs?v=3';
 import {loadBanks, loadFileHandle, storeBanks, storeFileHandle} from './storage.mjs';
-import {connectCloud} from './cloud.mjs?v=4';
+import {connectCloud} from './cloud.mjs?v=5';
 
 const $ = id => document.getElementById(id);
 const RECORD_KEY = 'lemon-quiz-progress-v1';
@@ -163,12 +163,9 @@ function selectBank(id, {view = savedView.banks?.[id] ?? {}, persist = true} = {
   $('scope').value = [...$('scope').options].some(item => item.value === view.scope) ? view.scope : 'all';
   updateStats();
   const alias = questionAlias(bank.questionAliases, view.question);
-  let response = view.response;
-  if (alias && response) {
-    const selected = response.selected.map(id => Object.hasOwn(alias.options ?? {}, id) ? alias.options[id] : undefined);
-    response = selected.every(Boolean) ? {...response, selected} : undefined;
-  }
-  buildQueue({resume: alias?.question ?? view.question, response, persist});
+  const resume = alias?.question ?? view.question;
+  const question = bank.questions.find(item => item.id === resume);
+  buildQueue({resume, response: restoreResponse(question, view.response, alias), persist});
 }
 
 function editionQuestions() {
@@ -229,7 +226,7 @@ function buildQueue({random = false, resume, response, persist = true} = {}) {
 
 function updateStats() {
   if (!bank) return;
-  stats = summarize(progress, bank.id, bank.questionAliases);
+  stats = summarize(progress, bank);
   const active = bank.questions.map(question => stats.get(question.id)).filter(Boolean);
   const tried = active.filter(entry => entry.attempts).length;
   const wrong = active.filter(entry => entry.lastCorrect === false).length;
@@ -492,7 +489,7 @@ function restoreAccountView() {
   } else if (accountProgressReady && id) {
     restoringAccount = false;
     const questions = bankById(id).questions;
-    const answered = summarize(progress, id, bankById(id).questionAliases);
+    const answered = summarize(progress, bankById(id));
     const previousIndex = latest?.[2] === id ? questions.findIndex(question => question.id === currentId(id, latest[3])) : -1;
     const next = questions.slice(previousIndex + 1).find(question => !answered.get(question.id)?.attempts)
       ?? questions.find(question => !answered.get(question.id)?.attempts)

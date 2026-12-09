@@ -25,7 +25,7 @@ test('phone plus desktop merge is repeatable and preserves a later unstar', () =
   const desktop = progress(event('desk1',30,'answer',[true,['a','c']]),event('desk2',40,'star',false));
   const merged = mergeProgress(phone,desktop);
   assert.deepEqual(mergeProgress(desktop,phone,merged,phone),merged);
-  assert.deepEqual(summarize(merged,'sample').get('two'), {
+  assert.deepEqual(summarize(merged,bank).get('two'), {
     attempts:2,correct:1,lastCorrect:true,streak:1,star:false,due:86400030
   });
 });
@@ -41,7 +41,7 @@ test('merged questions inherit old answers and stars without rewriting events', 
   const previous = ['phone1', 10, 'sample', 'old', 'answer', [false, ['b']]];
   const merged = mergeProgress(progress(previous, ['phone2', 20, 'sample', 'old', 'star', true]),
     progress(event('desk1', 30, 'answer', [true, ['a', 'c']])));
-  assert.deepEqual([...summarize(merged, 'sample', updated.questionAliases)], [
+  assert.deepEqual([...summarize(merged, updated)], [
     ['two', {attempts: 2, correct: 1, lastCorrect: true, streak: 1, star: true, due: 86400030}]
   ]);
   assert.deepEqual(merged.events[0], previous);
@@ -49,4 +49,29 @@ test('merged questions inherit old answers and stars without rewriting events', 
   assert.throws(() => validateBank({...bank, questionAliases: {old: {
     question: 'two', options: {a: 'absent'}
   }}}), /旧选项/);
+});
+
+test('corrected keys regrade stored choices and leave sync events intact', () => {
+  const changed = {...choice, answer: ['b', 'c'], answerCorrected: true};
+  const unchanged = {...choice, id: 'other'};
+  const alias = {question: 'two', options: {a: 'b', b: 'c'}};
+  const updated = validateBank({...bank, revision: 2, questions: [changed, unchanged],
+    questionAliases: {old: alias}});
+  const previous = progress(
+    event('a1', 10, 'answer', [true, ['a', 'c']]),
+    ['a2', 20, 'sample', 'old', 'answer', [false, ['a', 'b']]],
+    ['a3', 30, 'sample', 'other', 'answer', [false, ['a', 'c']]],
+    ['a4', 40, 'sample', 'old', 'answer', [false, ['a', 'd']]],
+    event('a5', 50, 'answer', [false, ['c', 'b']])
+  );
+  const snapshot = JSON.stringify(previous);
+  const stats = summarize(previous, updated);
+  assert.deepEqual(stats.get('two'), {attempts: 4, correct: 2, lastCorrect: true,
+    streak: 1, star: false, due: 86400050});
+  assert.equal(stats.get('other').lastCorrect, false);
+  assert.deepEqual(core.restoreResponse(changed, {correct: false, selected: ['a', 'b']}, alias),
+    {correct: true, selected: ['b', 'c']});
+  assert.deepEqual(core.restoreResponse(changed, {correct: true, selected: []}),
+    {correct: true, selected: []});
+  assert.equal(JSON.stringify(mergeProgress(previous, previous)), snapshot);
 });
