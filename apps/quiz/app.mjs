@@ -1,6 +1,6 @@
 import {emptyProgress, grade, mergeProgress, questionAlias, restoreResponse, summarize, validateBank} from './core.mjs?v=4';
 import {loadBanks, loadFileHandle, storeBanks, storeFileHandle} from './storage.mjs';
-import {connectCloud} from './cloud.mjs?v=6';
+import {connectCloud} from './cloud.mjs?v=7';
 
 const $ = id => document.getElementById(id);
 const RECORD_KEY = 'lemon-quiz-progress-v1';
@@ -37,7 +37,7 @@ let connected = false;
 let syncRequested = false;
 let syncInFlight;
 let configuringFile = false;
-let accountState = 'guest';
+let account = null;
 let cloud;
 let cloudTimer;
 let cloudSync;
@@ -58,7 +58,13 @@ function withLock(name, operation) {
 }
 
 function recordKey() {
-  return accountState === 'owner' ? OWNER_RECORD_KEY : RECORD_KEY;
+  if (!account) return RECORD_KEY;
+  return account.role === 'owner' ? OWNER_RECORD_KEY : 'lemon-quiz-progress-v1-' + account.username;
+}
+
+function viewKey() {
+  if (!account) return GUEST_VIEW_KEY;
+  return account.role === 'owner' ? OWNER_VIEW_KEY : 'lemon-quiz-view-v1-' + account.username;
 }
 
 function readProgress(key = recordKey()) {
@@ -99,7 +105,7 @@ function saveView() {
   restoringAccount = false;
   const question = queue[index];
   const previous = savedView.banks?.[bank.id] ?? {};
-  const key = accountState === 'owner' ? OWNER_VIEW_KEY : GUEST_VIEW_KEY;
+  const key = viewKey();
   savedView = {
     selectedBank: bank.id,
     banks: {...savedView.banks, ...readView(key)?.banks, [bank.id]: {
@@ -431,7 +437,7 @@ async function syncFile(fileHandle, allowEmpty) {
 }
 
 function requestSync() {
-  if (accountState === 'owner') {
+  if (account) {
     scheduleCloud();
     return;
   }
@@ -439,7 +445,7 @@ function requestSync() {
   syncRequested = true;
   if (syncInFlight) return syncInFlight;
   syncInFlight = (async () => {
-    while (connected && syncRequested && accountState !== 'owner') {
+    while (connected && syncRequested && !account) {
       syncRequested = false;
       try {
         await syncFile(handle, false);
@@ -454,7 +460,7 @@ function requestSync() {
 }
 
 async function configureFile(mode) {
-  if (configuringFile || accountState === 'owner') return;
+  if (configuringFile || account) return;
   configuringFile = true;
   try {
     let chosen = handle;
@@ -466,7 +472,7 @@ async function configureFile(mode) {
       return;
     }
     await syncInFlight;
-    if (accountState === 'owner') return;
+    if (account) return;
     await syncFile(chosen, mode === 'create');
     handle = chosen;
     connected = true;
@@ -488,7 +494,7 @@ function accountStatus(message) {
 
 function restoreAccountView() {
   if (!restoringAccount || !accountBanksReady) return;
-  const legacy = readView(VIEW_KEY);
+  const legacy = account?.role === 'owner' ? readView(VIEW_KEY) : null;
   const selected = savedView.selectedBank;
   const previous = legacy?.selectedBank;
   const preferred = bankById(selected) ? selected : accountBanks.has(previous) ? previous : undefined;
@@ -497,7 +503,7 @@ function restoreAccountView() {
   const latest = progress.events.findLast(([, , bankId, questionId, kind]) =>
     (kind === 'answer' || kind === 'view') &&
     bankById(bankId)?.questions.some(question => question.id === currentId(bankId, questionId)));
-  const id = preferred ?? latest?.[2];
+  const id = preferred ?? latest?.[2] ?? accountBanks.keys().next().value;
   const saved = savedView.banks?.[id] ?? (accountBanks.has(id) ? legacy?.banks?.[id] : undefined);
   if (saved?.question && bankById(id).questions.some(question => question.id === currentId(id, saved.question))) {
     if (!accountProgressReady && saved.scope && saved.scope !== 'all') return;
@@ -520,47 +526,46 @@ function restoreAccountView() {
   }
 }
 
-function changeAccount(state) {
-  if (state === accountState) return;
-  const oldKey = recordKey();
-  accountState = state;
-  const owner = state === 'owner';
-  $('account-title').textContent = owner ? '管理员账号 · ririko' : '管理员登录';
-  $('account-label').textContent = owner ? 'ririko' : '管理员登录';
-  $('account-avatar').hidden = !owner;
-  $('account-login').hidden = state !== 'guest';
-  $('account-controls').hidden = !owner;
-  $('account-logout').hidden = state === 'guest';
-  $('local-sync').hidden = owner || !window.showOpenFilePicker || !window.showSaveFilePicker;
+function changeAccount(next) {
+  if (next === account) return;
+  account = next;
+  const username = account?.username;
+  const title = account?.role === 'owner' ? '管理员账号' : '刷题账号';
+  $('account-title').textContent = username ? title + ' · ' + username : '账号登录';
+  $('account-label').textContent = username ?? '账号登录';
+  const avatar = $('account-avatar');
+  if (username) avatar.src = avatarBase + username + '.webp';
+  avatar.hidden = !account;
+  $('account-login').hidden = Boolean(account);
+  $('account-controls').hidden = !account;
+  $('account-logout').hidden = !account;
+  $('local-sync').hidden = Boolean(account) || !window.showOpenFilePicker || !window.showSaveFilePicker;
   accountStatus('');
-  if (oldKey !== recordKey()) {
-    clearTimeout(cloudTimer);
-    cloudController?.abort();
-    bankController?.abort();
-    progress = emptyProgress();
-    try { progress = readProgress(); }
-    catch (error) { setStatus('无法读取已保存的做题记录：' + error.message); }
-    savedView = owner ? readView(OWNER_VIEW_KEY) ?? {} : readView(GUEST_VIEW_KEY) ?? readView(VIEW_KEY) ?? {};
-    restoringAccount = owner;
-    accountBanksReady = false;
-    accountProgressReady = false;
-    if (!owner) {
-      accountBanks.clear();
-      $('account-bank-status').textContent = '';
-      $('account-bank-status').hidden = true;
-    }
-    const selected = savedView.selectedBank;
-    const id = bankById(selected) ? selected : 'demo';
-    showBanks(id, savedView.banks?.[id] ?? {});
-  }
-  if (owner) {
+
+  clearTimeout(cloudTimer);
+  cloudController?.abort();
+  bankController?.abort();
+  accountBanks.clear();
+  $('account-bank-status').textContent = '';
+  $('account-bank-status').hidden = true;
+  progress = emptyProgress();
+  try { progress = readProgress(); }
+  catch (error) { setStatus('无法读取已保存的做题记录：' + error.message); }
+  savedView = readView(viewKey()) ?? (!account ? readView(VIEW_KEY) : null) ?? {};
+  restoringAccount = Boolean(account);
+  accountBanksReady = false;
+  accountProgressReady = false;
+  const selected = savedView.selectedBank;
+  const id = bankById(selected) ? selected : 'demo';
+  showBanks(id, savedView.banks?.[id] ?? {});
+  if (account) {
     refreshAccountBanks();
     scheduleCloud(0);
   }
 }
 
 async function refreshAccountBanks() {
-  if (accountState !== 'owner') return;
+  if (!account) return;
   bankController?.abort();
   const controller = new AbortController();
   bankController = controller;
@@ -584,7 +589,7 @@ async function refreshAccountBanks() {
     restoreAccountView();
     status.textContent = items.length ? '已加载 ' + items.length + ' 份账号题库' : '';
     status.hidden = !items.length;
-    if (firstLoad && items.length) $('quiz-settings').open = true;
+    if (firstLoad && items.length && !matchMedia('(max-width: 720px)').matches) $('quiz-settings').open = true;
   } catch {
     if (!controller.signal.aborted) status.textContent = '账号题库加载失败。可在账号里点「立即同步」重试。';
   } finally {
@@ -593,14 +598,14 @@ async function refreshAccountBanks() {
 }
 
 function scheduleCloud(delay = 450) {
-  if (accountState !== 'owner') return;
+  if (!account) return;
   accountStatus('正在同步做题记录…');
   clearTimeout(cloudTimer);
   cloudTimer = setTimeout(syncCloud, delay);
 }
 
 async function syncCloud() {
-  if (accountState !== 'owner') return;
+  if (!account) return;
   if (cloudSync) {
     scheduleCloud(800);
     return;
@@ -608,13 +613,14 @@ async function syncCloud() {
   const controller = new AbortController();
   cloudController = controller;
   const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]);
+  const key = recordKey();
   const before = progress.events.length;
   accountStatus('正在同步做题记录…');
   cloudSync = (async () => {
     try {
       const merged = await cloud.sync(progress, signal);
       signal.throwIfAborted();
-      await saveProgress(merged, OWNER_RECORD_KEY);
+      await saveProgress(merged, key);
       if (controller.signal.aborted) return;
       if (!restoringAccount && before !== merged.events.length && bank && !busy && !responses.size && $('scope').value !== 'all') {
         buildQueue({resume: queue[index]?.id, persist: false});
@@ -864,7 +870,7 @@ async function init() {
   initAccount();
 
   if (!window.showOpenFilePicker || !window.showSaveFilePicker) return;
-  $('local-sync').hidden = accountState === 'owner';
+  $('local-sync').hidden = Boolean(account);
   try {
     handle = await loadFileHandle();
     showConnection();

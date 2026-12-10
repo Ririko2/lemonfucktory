@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="quiz.css">
   <script src="../../assets/theme.js"></script>
   <script defer src="vendor/supabase-2.120.0.js"></script>
-  <script type="module" src="app.mjs?v=7"></script>
+  <script type="module" src="app.mjs?v=8"></script>
 </head>
 <body>
   <div id="scene" aria-hidden="true"></div>
@@ -21,7 +21,7 @@
       <div class="quiz-links">
         <button type="button" class="quiz-button secondary" id="account-open" hidden>
           <img id="account-avatar" src="../../assets/lllj/comment-avatar-ririko.webp" width="28" height="28" alt="" hidden>
-          <span id="account-label">管理员登录</span>
+          <span id="account-label">账号登录</span>
         </button>
         <button type="button" class="quiz-button secondary" data-theme-toggle hidden>切换到夜间</button>
       </div>
@@ -29,12 +29,12 @@
     <h1>刷题</h1>
     <dialog id="account-dialog" class="quiz-panel quiz-account" aria-labelledby="account-title">
       <div class="quiz-account-heading">
-        <h2 id="account-title">管理员登录</h2>
+        <h2 id="account-title">账号登录</h2>
         <form method="dialog"><button type="submit" class="quiz-button secondary">关闭</button></form>
       </div>
       <form id="account-login">
         <p>游客可直接刷题，记录保存在当前浏览器。</p>
-        <label>用户名<input name="username" autocomplete="username" value="ririko" required></label>
+        <label>用户名<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
         <label>密码<input name="password" type="password" autocomplete="current-password" required></label>
         <button type="submit" class="quiz-button">登录</button>
       </form>
