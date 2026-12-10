@@ -1,4 +1,4 @@
-import {emptyProgress, mergeProgress, validateBank} from './core.mjs?v=3';
+import {emptyProgress, mergeProgress, validateBank} from './core.mjs?v=4';
 import {projectUrl, publishableKey, ownerId, ownerEmail} from './cloud-config.mjs';
 
 const pageSize = 200;

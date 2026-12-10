@@ -75,3 +75,16 @@ test('corrected keys regrade stored choices and leave sync events intact', () =>
     {correct: true, selected: []});
   assert.equal(JSON.stringify(mergeProgress(previous, previous)), snapshot);
 });
+
+test('opening a solution counts as reviewed without affecting scores or wrong questions', () => {
+  const solution = {id:'calc',type:'recall',solutionOnly:true,chapter:'一',topic:'比例尺',
+    prompt:'求实地距离',explanation:'图上距离乘比例尺分母。'};
+  const updated = validateBank({...bank,questions:[choice,solution]});
+  const view = ['view1', 20, 'sample', 'calc', 'view', true];
+  const combined = mergeProgress(progress(event('a1',10,'answer',[false,['a']])),progress(view));
+  assert.deepEqual(summarize(combined, updated).get('calc'), {
+    attempts:0,correct:0,lastCorrect:null,streak:0,star:false,due:null,viewed:true
+  });
+  assert.throws(() => validateBank({...bank,questions:[{...choice,solutionOnly:true}]}),/解析/);
+  assert.throws(() => validateProgress(progress([...view.slice(0,5),false])),/查看/);
+});

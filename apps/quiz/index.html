@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="quiz.css">
   <script src="../../assets/theme.js"></script>
   <script defer src="vendor/supabase-2.120.0.js"></script>
-  <script type="module" src="app.mjs?v=6"></script>
+  <script type="module" src="app.mjs?v=7"></script>
 </head>
 <body>
   <div id="scene" aria-hidden="true"></div>
@@ -72,6 +72,7 @@
                 <option value="wrong">错题</option>
                 <option value="star">星标</option>
                 <option value="due">到期复习</option>
+                <option value="solutions">大题与计算</option>
               </select></label>
             </div>
             <button class="quiz-button secondary" id="shuffle" type="button" disabled>随机练习</button>
@@ -115,7 +116,7 @@
         </div>
         <div class="quiz-panel quiz-question" id="question-panel">
           <div class="quiz-question-top">
-            <p id="position"></p>
+            <p><span id="position"></span><span id="question-progress"></span></p>
             <button type="button" id="star" class="quiz-button secondary quiz-star" aria-pressed="false" hidden>☆ 星标</button>
           </div>
           <p id="question-context" class="quiz-context"></p>
@@ -139,6 +140,7 @@
             <p id="explanation"></p>
           </section>
           <nav id="question-nav" class="quiz-question-nav" aria-label="切换题目" hidden>
+            <button type="button" id="start-unanswered" class="quiz-button secondary">只刷未做</button>
             <button type="button" id="previous" class="quiz-button secondary">上一题</button>
             <button type="button" id="next" class="quiz-button secondary">下一题</button>
           </nav>

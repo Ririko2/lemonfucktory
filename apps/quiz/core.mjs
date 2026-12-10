@@ -37,9 +37,11 @@ export function validateBank(bank) {
     questions.set(question.id, question);
     const context = '题目 ' + question.id;
     checkFields(question, ['id', 'type', 'chapter', 'topic', 'prompt', 'options', 'answer', 'explanation',
-      'explanationStatus', 'source', 'reference', 'editions', 'chaptersByEdition', 'image', 'answerCorrected'], context);
+      'explanationStatus', 'source', 'reference', 'editions', 'chaptersByEdition', 'image', 'answerCorrected', 'solutionOnly'], context);
     requireValue(TYPES.has(question.type) && isText(question.prompt) && isText(question.chapter, 100) && isText(question.topic, 100), context + ' 缺少有效题型、题干、章节或知识点。');
     requireValue(isText(question.explanation) && [undefined, 'answer-only'].includes(question.explanationStatus), context + ' 缺少解析或解析状态有误。');
+    requireValue(question.solutionOnly === undefined || (question.type === 'recall' && question.solutionOnly === true),
+      context + ' 的查看解析标记无效。');
     requireValue(question.answerCorrected === undefined || (question.type !== 'recall' && question.answerCorrected === true),
       context + ' 的答案勘误标记无效。');
     for (const key of ['source', 'reference']) {
@@ -129,6 +131,8 @@ export function validateProgress(progress) {
       time < 8.64e15 && isId(bank) && isId(question), '做题记录 ID 或时间有误。');
     if (kind === 'star') {
       requireValue(typeof value === 'boolean', '星标记录有误。');
+    } else if (kind === 'view') {
+      requireValue(value === true, '查看解析记录有误。');
     } else {
       requireValue(kind === 'answer' && Array.isArray(value) && value.length === 2 &&
         typeof value[0] === 'boolean' && Array.isArray(value[1]) && value[1].length <= 12 &&
@@ -162,6 +166,8 @@ export function summarize(progress, bank) {
     const stats = result.get(question) ?? {attempts: 0, correct: 0, lastCorrect: null, streak: 0, star: false, due: null};
     if (kind === 'star') {
       stats.star = value;
+    } else if (kind === 'view') {
+      stats.viewed = true;
     } else {
       stats.attempts++;
       stats.lastCorrect = corrected.has(question)

@@ -1,6 +1,6 @@
-import {emptyProgress, grade, mergeProgress, questionAlias, restoreResponse, summarize, validateBank} from './core.mjs?v=3';
+import {emptyProgress, grade, mergeProgress, questionAlias, restoreResponse, summarize, validateBank} from './core.mjs?v=4';
 import {loadBanks, loadFileHandle, storeBanks, storeFileHandle} from './storage.mjs';
-import {connectCloud} from './cloud.mjs?v=5';
+import {connectCloud} from './cloud.mjs?v=6';
 
 const $ = id => document.getElementById(id);
 const RECORD_KEY = 'lemon-quiz-progress-v1';
@@ -17,6 +17,7 @@ const reactions = {
   correct: ['ririko', '二见原莉莉子', '答对了。看看这题考的是哪一点。'],
   wrong: ['anju', '隐杏珠', '这题记进错题了。先看看漏在哪儿。'],
   reveal: ['ena', '阳见惠凪', '对照参考答案，看看你记住了多少。'],
+  solution: ['ena', '阳见惠凪', '对照步骤，看看是从哪一步算出来的。'],
   finish: ['ena', '阳见惠凪', '这轮到这里。要不要回头看一眼错题？'],
   empty: ['ena', '阳见惠凪', '这个范围里暂时没有题。']
 };
@@ -193,10 +194,11 @@ function updateTopics(topic = '') {
 function matchesScope(question, scope) {
   const entry = stats.get(question.id);
   switch (scope) {
-    case 'unanswered': return !entry?.attempts;
+    case 'unanswered': return !entry?.attempts && !entry?.viewed;
     case 'wrong': return entry?.lastCorrect === false;
     case 'star': return entry?.star === true;
     case 'due': return entry?.due != null && entry.due <= Date.now();
+    case 'solutions': return question.solutionOnly === true;
     default: return true;
   }
 }
@@ -229,20 +231,29 @@ function updateStats() {
   stats = summarize(progress, bank);
   const active = bank.questions.map(question => stats.get(question.id)).filter(Boolean);
   const tried = active.filter(entry => entry.attempts).length;
+  const viewed = active.filter(entry => entry.viewed && !entry.attempts).length;
   const wrong = active.filter(entry => entry.lastCorrect === false).length;
   const stars = active.filter(entry => entry.star).length;
   const due = active.filter(entry => entry.due != null && entry.due <= Date.now()).length;
   const attempts = active.reduce((total, entry) => total + entry.attempts, 0);
   const correct = active.reduce((total, entry) => total + entry.correct, 0);
-  $('stats').textContent = '已做 ' + tried + '/' + bank.questions.length + ' · 错题 ' + wrong + ' · 星标 ' + stars +
+  $('stats').textContent = '已做 ' + tried + ' · 未做 ' + (bank.questions.length - tried - viewed) +
+    (viewed ? ' · 已看解析 ' + viewed : '') + ' · 错题 ' + wrong + ' · 星标 ' + stars +
     ' · 到期 ' + due + (attempts ? ' · 历史正确率 ' + Math.round(100 * correct / attempts) + '%' : '');
   updateStar();
+  updateQuestionProgress();
 }
 
 function updateStar() {
   const starred = stats.get(queue[index]?.id)?.star === true;
   $('star').setAttribute('aria-pressed', String(starred));
   $('star').textContent = starred ? '★ 已星标' : '☆ 星标';
+}
+
+function updateQuestionProgress() {
+  const entry = stats.get(queue[index]?.id);
+  $('question-progress').textContent = !queue[index] || done ? '' :
+    entry?.attempts ? ' · 已做过' : entry?.viewed ? ' · 已看解析' : ' · 未做';
 }
 
 function react(state) {
@@ -263,8 +274,11 @@ function renderQuestion(moveFocus = false) {
   $('recall-actions').hidden = true;
   $('star').hidden = !showing;
   $('question-nav').hidden = !queue.length;
+  $('start-unanswered').hidden = $('scope').value === 'unanswered';
   $('position').textContent = showing ? '第 ' + (index + 1) + ' / ' + queue.length + ' 题' : '';
-  $('question-context').textContent = showing ? types[question.type] + ' · ' + questionChapter(question) + ' · ' + question.topic : '';
+  updateQuestionProgress();
+  $('question-context').textContent = showing ? (question.solutionOnly ? '大题与计算' : types[question.type]) +
+    ' · ' + questionChapter(question) + ' · ' + question.topic : '';
   $('previous').disabled = !done && index === 0;
   $('next').textContent = done ? '重新筛选' : index === queue.length - 1 ? '结束本轮' : '下一题';
   if (!showing) {
@@ -287,7 +301,8 @@ function renderQuestion(moveFocus = false) {
     if (question.type === 'recall') {
       $('recall-actions').hidden = Boolean(response);
       $('reveal-answer').hidden = revealed;
-      $('self-grade').hidden = !revealed;
+      $('reveal-answer').textContent = question.solutionOnly ? '查看解析' : '查看参考答案';
+      $('self-grade').hidden = !revealed || question.solutionOnly;
     } else {
       renderOptions(question, response);
       $('answer-form').hidden = false;
@@ -326,7 +341,8 @@ function renderOptions(question, response) {
 
 function showFeedback(question, response) {
   $('feedback').hidden = false;
-  $('feedback-title').textContent = response ? (response.correct ? '答对了' : '列入错题') : '参考答案';
+  $('feedback-title').textContent = response ? (response.correct ? '答对了' : '列入错题') :
+    question.solutionOnly ? '解析' : '参考答案';
   $('answer-summary').hidden = question.type === 'recall';
   if (question.answer) {
     const display = ids => question.options.map((option, position) =>
@@ -343,7 +359,7 @@ function showFeedback(question, response) {
     $('explanation-meta').append(term, description);
   }
   $('explanation').textContent = (question.explanationStatus === 'answer-only' ? '原题库只提供答案，详细解析待补。\n' : '') + question.explanation;
-  react(response ? (response.correct ? 'correct' : 'wrong') : 'reveal');
+  react(response ? (response.correct ? 'correct' : 'wrong') : question.solutionOnly ? 'solution' : 'reveal');
 }
 
 async function submitAnswer(question, correct, selected) {
@@ -479,7 +495,8 @@ function restoreAccountView() {
   if (!accountProgressReady && !preferred) return;
   const currentId = (bankId, id) => questionAlias(bankById(bankId)?.questionAliases, id)?.question ?? id;
   const latest = progress.events.findLast(([, , bankId, questionId, kind]) =>
-    kind === 'answer' && bankById(bankId)?.questions.some(question => question.id === currentId(bankId, questionId)));
+    (kind === 'answer' || kind === 'view') &&
+    bankById(bankId)?.questions.some(question => question.id === currentId(bankId, questionId)));
   const id = preferred ?? latest?.[2];
   const saved = savedView.banks?.[id] ?? (accountBanks.has(id) ? legacy?.banks?.[id] : undefined);
   if (saved?.question && bankById(id).questions.some(question => question.id === currentId(id, saved.question))) {
@@ -491,10 +508,13 @@ function restoreAccountView() {
     const questions = bankById(id).questions;
     const answered = summarize(progress, bankById(id));
     const previousIndex = latest?.[2] === id ? questions.findIndex(question => question.id === currentId(id, latest[3])) : -1;
-    const next = questions.slice(previousIndex + 1).find(question => !answered.get(question.id)?.attempts)
-      ?? questions.find(question => !answered.get(question.id)?.attempts)
-      ?? questions[previousIndex];
-    showBanks(id, {question: next?.id});
+    const isUnanswered = question => {
+      const entry = answered.get(question.id);
+      return !entry?.attempts && !entry?.viewed;
+    };
+    const next = questions.slice(previousIndex + 1).find(isUnanswered) ?? questions.find(isUnanswered);
+    showBanks(id, {scope: next ? 'unanswered' : 'all', question: (next ?? questions[previousIndex])?.id});
+    saveView();
   } else if (accountProgressReady) {
     restoringAccount = false;
   }
@@ -672,6 +692,12 @@ $('edition').addEventListener('change', () => { updateChapters(); buildQueue(); 
 $('chapter').addEventListener('change', () => { updateTopics(); buildQueue(); });
 for (const id of ['topic', 'scope']) $(id).addEventListener('change', () => { if (bank) buildQueue(); });
 $('shuffle').addEventListener('click', () => buildQueue({random: true}));
+$('start-unanswered').addEventListener('click', () => {
+  if (busy || !bank) return;
+  $('scope').value = 'unanswered';
+  buildQueue();
+  $('question-title').focus();
+});
 $('previous').addEventListener('click', () => {
   if (busy) return;
   if (!done) index--;
@@ -714,10 +740,20 @@ $('answer-form').addEventListener('submit', event => {
   const selected = new FormData(event.currentTarget).getAll('answer');
   if (question?.answer && selected.length) submitAnswer(question, grade(question, selected), selected);
 });
-$('reveal-answer').addEventListener('click', () => {
+$('reveal-answer').addEventListener('click', async () => {
+  const question = queue[index];
+  if (!question || busy || revealed) return;
   revealed = true;
   renderQuestion();
   $('feedback-title').focus({preventScroll: true});
+  if (!question.solutionOnly || stats.get(question.id)?.viewed) return;
+  busy = true;
+  try {
+    await addEvent('view', true, question);
+    if (queue[index] === question) saveView();
+    requestSync();
+  } catch { /* The failure is shown in the status area. */ }
+  finally { busy = false; }
 });
 for (const button of document.querySelectorAll('[data-recall]')) {
   button.addEventListener('click', () => submitAnswer(queue[index], button.dataset.recall === 'true', []));
