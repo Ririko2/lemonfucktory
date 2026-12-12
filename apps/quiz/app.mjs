@@ -1,6 +1,6 @@
 import {emptyProgress, grade, mergeProgress, questionAlias, restoreResponse, summarize, validateBank} from './core.mjs?v=4';
 import {loadBanks, loadFileHandle, storeBanks, storeFileHandle} from './storage.mjs';
-import {connectCloud} from './cloud.mjs?v=7';
+import {connectCloud} from './cloud.mjs?v=8';
 
 const $ = id => document.getElementById(id);
 const RECORD_KEY = 'lemon-quiz-progress-v1';
@@ -38,16 +38,23 @@ let syncRequested = false;
 let syncInFlight;
 let configuringFile = false;
 let account = null;
+let accountAccess;
 let cloud;
 let cloudTimer;
 let cloudSync;
 let cloudController;
 let bankController;
+let registrationController;
 let accountBusy = false;
 let restoringAccount = false;
 let accountBanksReady = false;
 let accountProgressReady = false;
 const fileOptions = [{description: '刷题记录 JSON', accept: {'application/json': ['.json']}}];
+const accessLabels = {
+  pending: '注册申请待审批。通过后可使用账号题库。',
+  rejected: '注册申请未通过。',
+  unavailable: '该账号没有共享题库权限。'
+};
 
 function setStatus(message) {
   $('file-status').textContent = message;
@@ -59,12 +66,16 @@ function withLock(name, operation) {
 
 function recordKey() {
   if (!account) return RECORD_KEY;
-  return account.role === 'owner' ? OWNER_RECORD_KEY : 'lemon-quiz-progress-v1-' + account.username;
+  return account.role === 'owner' ? OWNER_RECORD_KEY : 'lemon-quiz-progress-v1-' + memberStorageId();
 }
 
 function viewKey() {
   if (!account) return GUEST_VIEW_KEY;
-  return account.role === 'owner' ? OWNER_VIEW_KEY : 'lemon-quiz-view-v1-' + account.username;
+  return account.role === 'owner' ? OWNER_VIEW_KEY : 'lemon-quiz-view-v1-' + memberStorageId();
+}
+
+function memberStorageId() {
+  return account.username === 'tsukimi' ? account.username : account.id;
 }
 
 function readProgress(key = recordKey()) {
@@ -492,6 +503,21 @@ function accountStatus(message) {
   $('account-status').textContent = message;
 }
 
+function showRegistrationForm(show) {
+  $('account-register').hidden = !show || Boolean(account);
+  $('account-login').hidden = show || Boolean(account);
+  if (!account) $('account-title').textContent = show ? '申请注册' : '账号登录';
+  accountStatus('');
+}
+
+function showAccountAccess(status) {
+  accountAccess = status;
+  $('account-access').textContent = accessLabels[status] ?? (
+    status === 'approved' ? '账号题库和做题记录会在已登录的设备间同步。' : '正在检查题库权限…'
+  );
+  $('cloud-sync').textContent = status === 'approved' ? '立即同步' : '刷新审批状态';
+}
+
 function restoreAccountView() {
   if (!restoringAccount || !accountBanksReady) return;
   const legacy = account?.role === 'owner' ? readView(VIEW_KEY) : null;
@@ -531,20 +557,25 @@ function changeAccount(next) {
   account = next;
   const username = account?.username;
   const title = account?.role === 'owner' ? '管理员账号' : '刷题账号';
+  showRegistrationForm(false);
   $('account-title').textContent = username ? title + ' · ' + username : '账号登录';
   $('account-label').textContent = username ?? '账号登录';
   const avatar = $('account-avatar');
-  if (username) avatar.src = avatarBase + username + '.webp';
+  if (username) avatar.src = avatarBase + (['ririko', 'tsukimi'].includes(username) ? username : 'ena') + '.webp';
   avatar.hidden = !account;
-  $('account-login').hidden = Boolean(account);
   $('account-controls').hidden = !account;
+  $('account-registrations').hidden = account?.role !== 'owner';
+  $('account-registrations').open = false;
+  $('registration-requests').replaceChildren();
+  $('registration-status').textContent = '';
   $('account-logout').hidden = !account;
   $('local-sync').hidden = Boolean(account) || !window.showOpenFilePicker || !window.showSaveFilePicker;
-  accountStatus('');
+  showAccountAccess(account?.role === 'owner' ? 'approved' : undefined);
 
   clearTimeout(cloudTimer);
   cloudController?.abort();
   bankController?.abort();
+  registrationController?.abort();
   accountBanks.clear();
   $('account-bank-status').textContent = '';
   $('account-bank-status').hidden = true;
@@ -560,7 +591,7 @@ function changeAccount(next) {
   showBanks(id, savedView.banks?.[id] ?? {});
   if (account) {
     refreshAccountBanks();
-    scheduleCloud(0);
+    if (accountAccess === 'approved') scheduleCloud(0);
   }
 }
 
@@ -571,9 +602,21 @@ async function refreshAccountBanks() {
   bankController = controller;
   const status = $('account-bank-status');
   status.hidden = false;
-  status.textContent = '正在加载账号题库…';
+  status.textContent = accountAccess === 'approved' ? '正在加载账号题库…' : '正在检查题库权限…';
   try {
-    const items = await cloud.loadBanks(AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]));
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]);
+    const previousAccess = accountAccess;
+    const access = account.role === 'owner' ? 'approved' : await cloud.loadAccess(signal);
+    if (controller.signal.aborted) return;
+    showAccountAccess(access);
+    if (access !== 'approved') {
+      accountBanks.clear();
+      showBanks(bank?.id);
+      status.textContent = accessLabels[access];
+      return;
+    }
+    if (previousAccess !== 'approved') scheduleCloud(0);
+    const items = await cloud.loadBanks(signal);
     if (controller.signal.aborted) return;
     const firstLoad = !accountBanks.size;
     const selected = bank?.id;
@@ -591,21 +634,21 @@ async function refreshAccountBanks() {
     status.hidden = !items.length;
     if (firstLoad && items.length && !matchMedia('(max-width: 720px)').matches) $('quiz-settings').open = true;
   } catch {
-    if (!controller.signal.aborted) status.textContent = '账号题库加载失败。可在账号里点「立即同步」重试。';
+    if (!controller.signal.aborted) status.textContent = '账号题库或审批状态读取失败，请在账号面板重试。';
   } finally {
     if (bankController === controller) bankController = undefined;
   }
 }
 
 function scheduleCloud(delay = 450) {
-  if (!account) return;
+  if (accountAccess !== 'approved') return;
   accountStatus('正在同步做题记录…');
   clearTimeout(cloudTimer);
   cloudTimer = setTimeout(syncCloud, delay);
 }
 
 async function syncCloud() {
-  if (!account) return;
+  if (accountAccess !== 'approved') return;
   if (cloudSync) {
     scheduleCloud(800);
     return;
@@ -651,19 +694,93 @@ async function runAccountAction(action, errorMessage) {
   }
 }
 
+async function refreshRegistrations() {
+  if (account?.role !== 'owner') return;
+  registrationController?.abort();
+  const controller = new AbortController();
+  registrationController = controller;
+  const status = $('registration-status');
+  const list = $('registration-requests');
+  list.replaceChildren();
+  status.textContent = '正在读取申请…';
+  try {
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]);
+    const requests = await cloud.loadRegistrations(signal);
+    if (controller.signal.aborted) return;
+    status.textContent = requests.length ? '' : '暂无待审批申请。';
+    for (const request of requests) {
+      const row = document.createElement('li');
+      const label = document.createElement('strong');
+      label.textContent = request.username;
+      const time = document.createElement('time');
+      time.dateTime = request.submitted_at;
+      time.textContent = new Date(request.submitted_at).toLocaleString('zh-CN');
+      const actions = document.createElement('div');
+      actions.className = 'quiz-links';
+      for (const [approve, text] of [[true, '通过'], [false, '拒绝']]) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = approve ? 'quiz-button' : 'quiz-button secondary';
+        button.textContent = text;
+        button.setAttribute('aria-label', text + ' ' + request.username + ' 的申请');
+        button.addEventListener('click', () => runAccountAction(async () => {
+          const changed = await cloud.reviewRegistration(request.user_id, approve);
+          await refreshRegistrations();
+          accountStatus(changed ? ('已' + text + ' ' + request.username + ' 的申请。') : '这条申请已处理。');
+        }, '处理申请失败，请刷新列表后重试。'));
+        actions.append(button);
+      }
+      row.append(label, time, actions);
+      list.append(row);
+    }
+  } catch {
+    if (!controller.signal.aborted) status.textContent = '读取申请失败，请重试。';
+  }
+}
+
 function initAccount() {
   if (!globalThis.supabase) return;
   try { cloud = connectCloud(changeAccount); }
   catch { return; }
   $('account-open').hidden = false;
-  $('account-open').addEventListener('click', () => $('account-dialog').showModal());
+  $('account-open').addEventListener('click', () => {
+    if (!account) showRegistrationForm(false);
+    else if (accountAccess !== 'approved') refreshAccountBanks();
+    $('account-dialog').showModal();
+  });
+  $('account-dialog').addEventListener('close', () => {
+    $('account-register').reset();
+    $('account-login').elements.password.value = '';
+  });
+  $('account-register-open').addEventListener('click', () => {
+    showRegistrationForm(true);
+    $('account-register').elements.username.focus();
+  });
+  $('account-register-cancel').addEventListener('click', () => {
+    $('account-register').reset();
+    showRegistrationForm(false);
+    $('account-login').elements.username.focus();
+  });
+  $('account-register').addEventListener('submit', event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    runAccountAction(async () => {
+      try {
+        await cloud.register(data.get('username'), data.get('password'));
+        form.reset();
+      } catch (error) {
+        accountStatus(error.message);
+      }
+    }, '提交失败，请稍后再试。');
+  });
   $('account-login').addEventListener('submit', event => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     runAccountAction(async () => {
       await cloud.signIn(data.get('username').trim(), data.get('password'));
       $('account-login').elements.password.value = '';
-      $('account-dialog').close();
+      if (['ririko', 'tsukimi'].includes(account?.username)) $('account-dialog').close();
     }, '登录失败。请检查用户名、密码和网络连接。');
   });
   $('account-password').addEventListener('submit', event => {
@@ -684,12 +801,18 @@ function initAccount() {
     refreshAccountBanks();
     scheduleCloud(0);
   });
+  $('account-registrations').addEventListener('toggle', event => {
+    if (event.currentTarget.open) refreshRegistrations();
+  });
+  $('registration-refresh').addEventListener('click', refreshRegistrations);
   window.addEventListener('online', () => {
     if (!accountBanks.size) refreshAccountBanks();
     scheduleCloud(0);
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') scheduleCloud(0);
+    if (document.visibilityState !== 'visible') return;
+    if (account && accountAccess !== 'approved') refreshAccountBanks();
+    else scheduleCloud(0);
   });
 }
 

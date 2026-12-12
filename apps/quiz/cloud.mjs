@@ -3,16 +3,19 @@ import {projectUrl, publishableKey, ownerId, ownerEmail} from './cloud-config.mj
 
 const pageSize = 200;
 const table = 'quiz_progress_events';
-const accounts = new Map([
-  ['ririko', {username: 'ririko', email: ownerEmail, role: 'owner'}],
-  ['tsukimi', {username: 'tsukimi', email: 'tsukimi@quiz.example.com', role: 'member'}]
-]);
+const accountDomain = '@quiz.example.com';
+const usernamePattern = /^[a-z0-9][a-z0-9_-]{2,23}$/;
 
 function accountFor(user) {
   if (!user) return null;
-  if (user.id === ownerId) return accounts.get('ririko');
-  const member = accounts.get('tsukimi');
-  return user.email === member.email ? member : null;
+  if (user.id === ownerId) return {id: user.id, username: 'ririko', role: 'owner'};
+  if (!user.email?.endsWith(accountDomain)) return null;
+  const username = user.email.slice(0, -accountDomain.length);
+  return usernamePattern.test(username) ? {id: user.id, username, role: 'member'} : null;
+}
+
+function usernameFor(input) {
+  return input.trim().toLowerCase();
 }
 
 function unwrap({data, error}) {
@@ -38,16 +41,51 @@ export function connectCloud(onState) {
   let userId;
   client.auth.onAuthStateChange((_event, next) => {
     const account = accountFor(next?.user);
-    userId = account ? next.user.id : undefined;
+    if (userId === account?.id) return;
+    userId = account?.id;
     onState(account);
   });
 
   return {
-    async signIn(username, password) {
-      const login = accounts.get(username.toLowerCase());
-      if (!login) throw new Error('用户名或密码错误。');
-      const {user} = unwrap(await client.auth.signInWithPassword({email: login.email, password}));
-      if (accountFor(user) !== login) throw new Error('此账号无法登录刷题站。');
+    async signIn(input, password) {
+      const username = usernameFor(input);
+      if (!usernamePattern.test(username)) throw new Error('用户名或密码错误。');
+      const email = username === 'ririko' ? ownerEmail : username + accountDomain;
+      const {user} = unwrap(await client.auth.signInWithPassword({email, password}));
+      if (accountFor(user)?.username !== username) throw new Error('此账号无法登录刷题站。');
+    },
+    async register(input, password) {
+      const username = usernameFor(input);
+      if (!usernamePattern.test(username) || ['ririko', 'tsukimi'].includes(username)) {
+        throw new Error('请换一个用户名。');
+      }
+      const response = await client.auth.signUp({email: username + accountDomain, password});
+      if (['user_already_exists', 'email_exists'].includes(response.error?.code)) {
+        throw new Error('这个用户名已注册，请登录。');
+      }
+      if (response.error?.status === 429) throw new Error('申请过于频繁，请稍后再试。');
+      if (response.error) throw new Error('提交失败，请稍后再试。');
+      if (!response.data.session) throw new Error('申请未能登录，请尝试使用该用户名登录。');
+    },
+    async loadAccess(signal) {
+      if (!userId) throw new Error('请重新登录。');
+      const registration = unwrap(await client.from('quiz_registration_requests')
+        .select('status').eq('user_id', userId).abortSignal(signal).maybeSingle());
+      if (registration) return registration.status;
+      const membership = unwrap(await client.from('quiz_members')
+        .select('user_id').eq('user_id', userId).abortSignal(signal).maybeSingle());
+      return membership ? 'approved' : 'unavailable';
+    },
+    async loadRegistrations(signal) {
+      return unwrap(await client.from('quiz_registration_requests')
+        .select('user_id,username,submitted_at').eq('status', 'pending')
+        .order('submitted_at').order('user_id').limit(50).abortSignal(signal));
+    },
+    async reviewRegistration(id, approve) {
+      const response = await client.rpc('review_quiz_registration', {p_user_id: id, p_approve: approve});
+      if (response.error?.code === '22023') return false;
+      unwrap(response);
+      return true;
     },
     async changePassword(password) {
       unwrap(await client.auth.updateUser({password}));
